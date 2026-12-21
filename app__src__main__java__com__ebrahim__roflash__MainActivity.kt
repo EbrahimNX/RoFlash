@@ -76,6 +76,27 @@ class MainActivity : Activity() {
         @JavascriptInterface fun askBattery() {
             startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         }
+        @JavascriptInterface fun ai(id: String, url: String, key: String, body: String) {
+            Thread {
+                var status: Int
+                var text: String
+                try {
+                    val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 15000; c.readTimeout = 60000
+                    c.setRequestProperty("x-goog-api-key", key)
+                    if (body.isNotEmpty()) {
+                        c.requestMethod = "POST"; c.doOutput = true
+                        c.setRequestProperty("Content-Type", "application/json")
+                        c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                    }
+                    status = c.responseCode
+                    val st = if (status < 400) c.inputStream else c.errorStream
+                    text = st?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                } catch (e: Exception) { status = -1; text = e.message ?: "network error" }
+                val js = "aiDone(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(text) + ")"
+                runOnUiThread { wv.evaluateJavascript(js, null) }
+            }.start()
+        }
         @JavascriptInterface fun canOverlay() = Settings.canDrawOverlays(this@MainActivity)
         @JavascriptInterface fun askOverlay() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
