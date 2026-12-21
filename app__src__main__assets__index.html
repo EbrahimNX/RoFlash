@@ -60,7 +60,7 @@ input[type=text]{width:100%;padding:15px 18px;border:2px solid var(--g2);border-
 .xf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:34px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:800;box-shadow:0 12px 36px rgba(108,92,231,.14);word-break:break-word}.xf.bk{color:var(--p)}
 .xf .pic{width:auto;max-width:100%;max-height:42%;margin-bottom:16px}
 .rb{display:flex;gap:10px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.rb button{flex:1;height:64px;border:0;border-radius:20px;font-weight:800;font-size:16px;color:#fff;transition:transform .15s}.rb button:active{transform:scale(.95)}
-#ts{position:fixed;top:18px;left:50%;transform:translate(-50%,-100px);background:var(--t);color:#fff;padding:13px 22px;border-radius:999px;z-index:100;transition:transform .4s var(--ez);font-size:14px;max-width:90vw;text-align:center}#ts.sh{transform:translate(-50%,0)}
+#ts{position:fixed;top:18px;left:50%;transform:translate(-50%,-100px);background:var(--t);color:#fff;padding:13px 22px;border-radius:22px;z-index:100;transition:transform .4s var(--ez);font-size:14px;max-width:90vw;text-align:center}#ts.sh{transform:translate(-50%,0)}
 #sp{position:fixed;inset:0;z-index:99;background:#fff;animation:spo .5s 3.2s forwards}
 #sp i{position:absolute;top:0;width:33.4%;height:100%;clip-path:circle(0 at 50% 85%);animation:rev .9s .9s cubic-bezier(.2,.8,.2,1) forwards}
 #sp i:nth-child(2){animation-delay:1.15s}#sp i:nth-child(3){animation-delay:1.4s}
@@ -183,11 +183,15 @@ Object.assign(I,{cards:ic('<rect x="4" y="5" width="16" height="14" rx="3"/><pat
 const AIP={};let AIN=0;
 function aiDone(id,st,tx){const p=AIP[id];delete AIP[id];if(p)p(st,tx)}
 function aiReq(path,body){return new Promise((ok,no)=>{const k=S.cfg.key;if(!k)return no(new Error('Add your Gemini key in Preferences'));const id='r'+(++AIN);
-AIP[id]=(st,tx)=>{if(st<0)return no(new Error('No internet connection'));let j;try{j=JSON.parse(tx)}catch(x){return no(new Error('Unexpected reply from the AI'))}if(st>=400)return no(new Error((j.error&&j.error.message)||'AI error '+st));ok(j)};
+AIP[id]=(st,tx)=>{if(st<0){const e0=new Error('No internet connection');e0.status=-1;return no(e0)}let j;try{j=JSON.parse(tx)}catch(x){return no(new Error('Unexpected reply from the AI'))}if(st>=400){const e1=new Error((j.error&&j.error.message)||'AI error '+st);e1.status=st;return no(e1)}ok(j)};
 try{Android.ai(id,'https://generativelanguage.googleapis.com/v1beta/'+path,k,body?JSON.stringify(body):'')}catch(x){delete AIP[id];no(new Error('AI is not available here'))}})}
-async function gen(prompt){if(!S.cfg.model)throw new Error('Choose an AI model in Preferences');
-const j=await aiReq(S.cfg.model+':generateContent',{contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:.8}});
-const t=(((j.candidates||[])[0]||{}).content?.parts||[]).map(p=>p.text||'').join('');try{return JSON.parse(t)}catch(x){throw new Error('The AI reply was not understood, please try again')}}
+async function gen(prompt){const cur=S.cfg.model;if(!cur)throw new Error('Choose an AI model in Preferences');
+const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:.8}};
+const alts=(S.cfg.models||[]).map(m=>m.n).filter(n=>n!=cur&&/flash/i.test(n)&&!/image|tts|live|audio|exp|embed|thinking/i.test(n)).slice(0,2);
+for(const m of [cur,...alts])for(let t=0;t<2;t++){try{const j=await aiReq(m+':generateContent',body);
+const x=(((j.candidates||[])[0]||{}).content?.parts||[]).map(p=>p.text||'').join('');try{return JSON.parse(x)}catch(e2){throw new Error('The AI reply was not understood, please try again')}}
+catch(er){if(![429,500,502,503,504].includes(er.status))throw er;if(t==0){toast('The AI is busy, trying again…',2200);await new Promise(r=>setTimeout(r,1800))}}}
+throw new Error('The AI is very busy right now. Please try again in a minute, or pick another model in Preferences.')}
 function loadModels(){toast('Loading models…');aiReq('models?pageSize=200').then(j=>{const l=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>({n:m.name,d:m.displayName||m.name}));
 if(!l.length)throw new Error('This key has no usable models');S.cfg.models=l;if(!l.some(m=>m.n==S.cfg.model)){const f=l.find(m=>/flash/i.test(m.n)&&!/image|tts|live|audio|exp|embed/i.test(m.n))||l[0];S.cfg.model=f.n}save();render();toast('Models loaded')}).catch(er=>toast(er.message,4500))}
 function bump(){const d=new Date(),z=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate(),t=z(d),y=new Date(d-864e5),s=S.streak||{n:0};if(s.d==t)return;s.n=s.d==z(y)?s.n+1:1;s.d=t;S.streak=s}
