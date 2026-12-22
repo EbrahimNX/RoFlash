@@ -17,7 +17,10 @@ class MainActivity : Activity() {
     private var pending = ""
 
     companion object { @Volatile var visible = false }
-    override fun onResume() { super.onResume(); visible = true }
+    override fun onResume() {
+        super.onResume(); visible = true
+        if (::wv.isInitialized) wv.evaluateJavascript("typeof mergeResults=='function'&&mergeResults()", null)
+    }
     override fun onPause() { visible = false; super.onPause() }
 
     override fun onCreate(b: Bundle?) {
@@ -96,6 +99,13 @@ class MainActivity : Activity() {
                 val js = "aiDone(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(text) + ")"
                 runOnUiThread { wv.evaluateJavascript(js, null) }
             }.start()
+        }
+        @JavascriptInterface fun pullResults(): String {
+            val f = java.io.File(filesDir, "qa_results.json")
+            if (!f.exists()) return "[]"
+            val t = runCatching { f.readText() }.getOrDefault("[]")
+            f.delete()
+            return t
         }
         @JavascriptInterface fun canOverlay() = Settings.canDrawOverlays(this@MainActivity)
         @JavascriptInterface fun askOverlay() {

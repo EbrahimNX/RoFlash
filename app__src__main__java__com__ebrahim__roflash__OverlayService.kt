@@ -53,6 +53,7 @@ class OverlayService : Service() {
     private var lastSig = ""
     private var base = 0
     private var sw = 0
+    private val qa by lazy { QaPopup(this) }
     private val rx = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { tick() } }
 
     private fun mins(s: String) = runCatching { s.split(":").let { it[0].toInt() * 60 + it[1].toInt() } }.getOrDefault(0)
@@ -87,8 +88,8 @@ class OverlayService : Service() {
         if (!inWin) { schedule(5 * 60000L); return }
         val skip = c.optJSONArray("skip"); val f = fg()
         val blocked = MainActivity.visible || (f != null && skip != null && (0 until skip.length()).any { skip.getString(it) == f })
-        if (blocked || box != null || !Settings.canDrawOverlays(this)) { schedule(30000L); return }
-        show(c)
+        if (blocked || box != null || qa.active || !Settings.canDrawOverlays(this)) { schedule(30000L); return }
+        if (!qa.tryShow(c)) show(c)
         prefs.edit().putLong("last", now).apply()
         schedule(everyMs)
     }
@@ -115,7 +116,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
-        h.removeCallbacksAndMessages(null); hide(); running = false
+        h.removeCallbacksAndMessages(null); hide(); qa.destroy(); running = false
         try { unregisterReceiver(rx) } catch (_: Exception) {}
         getSystemService(AlarmManager::class.java).cancel(pi())
     }
