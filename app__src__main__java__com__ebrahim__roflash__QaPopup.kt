@@ -159,10 +159,15 @@ class QaPopup(private val ctx: Context) {
         st to s
     } catch (e: Exception) { -1 to (e.message ?: "") }
 
+    @Volatile private var lastErr = ""
+    private fun errMsg(st: Int, tx: String): String =
+        if (st == -1) "No internet connection" else runCatching { JSONObject(tx).getJSONObject("error").getString("message") }.getOrDefault("AI error $st")
+
     private fun gemini(prompt: String, temp: Double): JSONObject? {
+        lastErr = ""
         val c = cfg()
         val key = c.optString("key"); val model = c.optString("model")
-        if (key.isBlank() || model.isBlank()) return null
+        if (key.isBlank() || model.isBlank()) { lastErr = "No Gemini key or model chosen in Preferences"; return null }
         val models = arrayListOf(model)
         val bad = Regex("image|tts|live|audio|exp|embed|thinking", RegexOption.IGNORE_CASE)
         c.optJSONArray("models")?.let { ms ->
@@ -187,8 +192,11 @@ class QaPopup(private val ctx: Context) {
                         val p = JSONObject(tx).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
                         (0 until p.length()).joinToString("") { p.getJSONObject(it).optString("text") }
                     }.getOrDefault("")
-                    return runCatching { JSONObject(txt) }.getOrNull()
+                    val o = runCatching { JSONObject(txt) }.getOrNull()
+                    if (o == null) lastErr = "Unreadable AI reply"
+                    return o
                 }
+                lastErr = errMsg(st, tx)
                 if (st == 400 && think) { think = false; a--; continue }
                 if (st == 429 || st >= 500) { if (a < 2) Thread.sleep(1800); continue }
                 return null
@@ -212,26 +220,45 @@ Write every explanation in simple English. Return JSON only:
 {"type":"good|partial|unrelated|dontknow","score":0-100 (0-15 for dontknow),"correct":true or false,"qen":"English meaning of the question","corrected":"the learner's answer corrected, keeping their meaning (empty for dontknow or unrelated)","mistakes":[{"wrong":"the exact wrong part","right":"the fixed part","why":"short English explanation of the rule"}],"model":"one good answer in Romanian that uses the target words","model_en":"English translation of the model answer","variations":[{"ro":"a different short way to answer","en":"English"},{"ro":"a different medium or more formal way","en":"English"},{"ro":"a longer way with more detail","en":"English"}],"tip":"one short learning tip about the key word or structure","used":["target words used correctly"],"missed":["target words used wrongly or not used"]}
 For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what the question is asking, and make "model" and "variations" rich so the learner can study them."""
 
+    private var lastPrefill = 0L
+
     private fun refill() {
         if (!refilling.compareAndSet(false, true)) return
         Thread {
+            var err = ""
             try {
                 val ws = pickWords(8)
-                if (ws.isNotEmpty()) {
-                    val arr = gemini(genPrompt(ws), 0.8)?.optJSONArray("questions")
+                if (ws.isEmpty()) err = "Add some words to a collection first"
+                else {
+                    val j = gemini(genPrompt(ws), 0.8)
+                    val arr = j?.optJSONArray("questions")
+                    var added = 0
                     if (arr != null) synchronized(lock) {
                         val l = readQ()
                         for (i in 0 until arr.length()) {
                             val o = arr.optJSONObject(i) ?: continue
                             val qq = o.optString("q")
-                            if (qq.isNotBlank()) l.add(Q(qq, o.optString("en"), strs(o.optJSONArray("words"))))
+                            if (qq.isNotBlank()) { l.add(Q(qq, o.optString("en"), strs(o.optJSONArray("words")))); added++ }
                         }
                         writeQ(l.takeLast(15))
                     }
+                    if (added == 0) err = if (j == null) lastErr.ifBlank { "No reply from the AI" } else "The AI returned no questions"
                 }
-            } catch (_: Exception) {
-            } finally { refilling.set(false) }
+            } catch (e: Exception) { err = e.message ?: "Unexpected error" }
+            ctx.getSharedPreferences("p", 0).edit().putString("qa_err", err).apply()
+            refilling.set(false)
         }.start()
+    }
+
+    fun refillNow() = refill()
+
+    fun prefill() {
+        val c = cfg()
+        if (c.optString("pstyle", "qa") != "qa" || c.optString("key").isBlank() || c.optString("model").isBlank()) return
+        val now = System.currentTimeMillis()
+        if (now - lastPrefill < 60000) return
+        lastPrefill = now
+        if (synchronized(lock) { readQ().size } < 3) refill()
     }
 
     private fun record(x: Q, r: JSONObject, a: String, ok: Boolean, t: String, dk: Boolean) {
@@ -245,20 +272,26 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
     }
 
     // ---------------------------------------------------------------- entry point
-    fun tryShow(c: JSONObject): Boolean {
-        if (c.optString("pstyle", "qa") != "qa" || c.optString("key").isBlank() || c.optString("model").isBlank()) return false
+    // 0 = not Q&A style, 1 = shown, 2 = questions are being prepared (wait), 3 = AI failed (use a flashcard)
+    fun tryShow(c: JSONObject): Int {
+        if (c.optString("pstyle", "qa") != "qa" || c.optString("key").isBlank() || c.optString("model").isBlank()) return 0
         var item: Q? = null
+        val busyBefore = refilling.get()
         synchronized(lock) {
             val l = readQ()
             if (l.isNotEmpty()) { item = l.removeAt(0); writeQ(l) }
             if (l.size < 3) refill()
         }
-        val first = item ?: return false
+        val first = item
+        if (first == null) {
+            val err = ctx.getSharedPreferences("p", 0).getString("qa_err", "") ?: ""
+            return if (busyBefore || err.isEmpty()) 2 else 3
+        }
         q = first; tries = 2; showAns = false; hintOn = false; sending = false; finished = false
         typed = ""; lastFb = null; lastType = ""; lastA = ""; lastOk = false
         active = true
         showBubble()
-        return true
+        return 1
     }
 
     fun destroy() {

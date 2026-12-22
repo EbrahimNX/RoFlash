@@ -100,6 +100,13 @@ class MainActivity : Activity() {
                 runOnUiThread { wv.evaluateJavascript(js, null) }
             }.start()
         }
+        @JavascriptInterface fun qaStatus(): String {
+            val n = runCatching { org.json.JSONArray(java.io.File(filesDir, "qa_queue.json").readText()).length() }.getOrDefault(0)
+            val e = getSharedPreferences("p", 0).getString("qa_err", "") ?: ""
+            return JSONObject().put("n", n).put("err", e).toString()
+        }
+        @JavascriptInterface fun qaRefill() { QaPopup(applicationContext).refillNow() }
+        @JavascriptInterface fun qaTest() { sendBroadcast(Intent("com.ebrahim.roflash.TEST").setPackage(packageName)) }
         @JavascriptInterface fun pullResults(): String {
             val f = java.io.File(filesDir, "qa_results.json")
             if (!f.exists()) return "[]"

@@ -54,7 +54,23 @@ class OverlayService : Service() {
     private var base = 0
     private var sw = 0
     private val qa by lazy { QaPopup(this) }
-    private val rx = object : BroadcastReceiver() { override fun onReceive(c: Context?, i: Intent?) { tick() } }
+    private val rx = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            when (i?.action) {
+                "com.ebrahim.roflash.TEST" -> testNow()
+                "com.ebrahim.roflash.REFILL" -> qa.refillNow()
+                else -> tick()
+            }
+        }
+    }
+
+    private fun testNow() {
+        if (!Settings.canDrawOverlays(this) || box != null || qa.active) return
+        val c = cfg()
+        val r = qa.tryShow(c)
+        if (r == 2) android.widget.Toast.makeText(this, "Preparing questions… try again in a few seconds", android.widget.Toast.LENGTH_LONG).show()
+        else if (r != 1) show(c)
+    }
 
     private fun mins(s: String) = runCatching { s.split(":").let { it[0].toInt() * 60 + it[1].toInt() } }.getOrDefault(0)
     private fun pi() = PendingIntent.getBroadcast(this, 0, Intent(action).setPackage(packageName),
@@ -89,7 +105,9 @@ class OverlayService : Service() {
         val skip = c.optJSONArray("skip"); val f = fg()
         val blocked = MainActivity.visible || (f != null && skip != null && (0 until skip.length()).any { skip.getString(it) == f })
         if (blocked || box != null || qa.active || !Settings.canDrawOverlays(this)) { schedule(30000L); return }
-        if (!qa.tryShow(c)) show(c)
+        val r = qa.tryShow(c)
+        if (r == 2) { schedule(15000L); return }
+        if (r != 1) show(c)
         prefs.edit().putLong("last", now).apply()
         schedule(everyMs)
     }
@@ -98,7 +116,7 @@ class OverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        val f = IntentFilter(action)
+        val f = IntentFilter(action); f.addAction("com.ebrahim.roflash.TEST"); f.addAction("com.ebrahim.roflash.REFILL")
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(rx, f, Context.RECEIVER_NOT_EXPORTED) else registerReceiver(rx, f)
     }
 
@@ -109,6 +127,7 @@ class OverlayService : Service() {
             startForeground(1, Notification.Builder(this, "p").setContentTitle("Passive exposure is on")
                 .setSmallIcon(android.R.drawable.ic_menu_agenda).build())
         } catch (_: Exception) {}
+        qa.prefill()
         val sig = cfg().toString()
         if (!running) { running = true; lastSig = sig; schedule(8000) }
         else if (sig != lastSig) { lastSig = sig; schedule(2000) }
