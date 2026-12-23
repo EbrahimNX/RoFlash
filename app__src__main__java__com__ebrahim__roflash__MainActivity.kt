@@ -1,6 +1,12 @@
 package com.ebrahim.roflash
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
+import android.media.MediaRecorder
+import android.speech.tts.TextToSpeech
+import java.io.File
+import java.util.Locale
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -15,13 +21,41 @@ class MainActivity : Activity() {
     private lateinit var wv: WebView
     private var cb: ValueCallback<Array<Uri>>? = null
     private var pending = ""
+    private var rec: MediaRecorder? = null
+    private var recFile: File? = null
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var pendSpeak: String? = null
 
     companion object { @Volatile var visible = false }
     override fun onResume() {
         super.onResume(); visible = true
         if (::wv.isInitialized) wv.evaluateJavascript("typeof mergeResults=='function'&&mergeResults()", null)
     }
-    override fun onPause() { visible = false; super.onPause() }
+    override fun onPause() {
+        visible = false
+        micQuiet(); try { tts?.stop() } catch (_: Exception) {}
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        micQuiet(); try { tts?.shutdown() } catch (_: Exception) {}
+        super.onDestroy()
+    }
+
+    private fun micQuiet() {
+        val r = rec; rec = null
+        try { r?.stop() } catch (_: Exception) {}
+        try { r?.release() } catch (_: Exception) {}
+    }
+
+    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(code, perms, res)
+        if (code == 9) {
+            val ok = res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED
+            wv.evaluateJavascript("micPerm($ok)", null)
+        }
+    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -116,6 +150,56 @@ class MainActivity : Activity() {
             f.delete()
             return t
         }
+        @JavascriptInterface fun micStart(): String {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 9) }
+                return "perm"
+            }
+            return try {
+                micQuiet()
+                val f = File(cacheDir, "answer.aac")
+                val r = MediaRecorder()
+                r.setAudioSource(MediaRecorder.AudioSource.MIC)
+                r.setOutputFormat(MediaRecorder.OutputFormat.AAC_ADTS)
+                r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                r.setAudioSamplingRate(16000)
+                r.setAudioEncodingBitRate(48000)
+                r.setAudioChannels(1)
+                r.setOutputFile(f.absolutePath)
+                r.prepare(); r.start()
+                rec = r; recFile = f
+                "ok"
+            } catch (e: Exception) { rec = null; "err:" + (e.message ?: "") }
+        }
+        @JavascriptInterface fun micStop(): String {
+            val r = rec ?: return ""
+            rec = null
+            return try {
+                r.stop(); r.release()
+                val b = recFile?.readBytes() ?: ByteArray(0)
+                if (b.size < 800) "" else android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP)
+            } catch (e: Exception) { try { r.release() } catch (_: Exception) {}; "" }
+        }
+        @JavascriptInterface fun micCancel() { micQuiet() }
+        @JavascriptInterface fun speak(text: String) {
+            runOnUiThread {
+                val warn = "toast('Romanian voice is not installed. Add it in your phone text-to-speech settings.',4500)"
+                if (tts == null) {
+                    pendSpeak = text
+                    tts = TextToSpeech(applicationContext) { st ->
+                        if (st == TextToSpeech.SUCCESS) {
+                            val r = tts?.setLanguage(Locale("ro", "RO"))
+                            ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
+                            if (ttsReady) pendSpeak?.let { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "q") }
+                            else wv.evaluateJavascript(warn, null)
+                        }
+                        pendSpeak = null
+                    }
+                } else if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "q")
+                else wv.evaluateJavascript(warn, null)
+            }
+        }
+        @JavascriptInterface fun stopSpeak() { runOnUiThread { try { tts?.stop() } catch (_: Exception) {} } }
         @JavascriptInterface fun canOverlay() = Settings.canDrawOverlays(this@MainActivity)
         @JavascriptInterface fun askOverlay() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))

@@ -4,14 +4,19 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.TimeInterpolator
 import android.animation.ValueAnimator
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.util.Base64
 import android.text.InputType
 import android.text.Spannable
 import android.text.SpannableString
@@ -114,6 +119,12 @@ class QaPopup(private val ctx: Context) {
     private var xpBox: LinearLayout? = null
     private var xpSel: TextView? = null
     private var xpRes: TextView? = null
+    // voice answer
+    private var recording = false
+    private var recStarted = false
+    private var lastVoice = false
+    private var micB: TextView? = null
+    private var voiceRx: BroadcastReceiver? = null
 
     private fun dp(v: Int) = (v * d).toInt()
 
@@ -205,7 +216,7 @@ class QaPopup(private val ctx: Context) {
         if (st == -1) "No internet connection" else runCatching { JSONObject(tx).getJSONObject("error").getString("message") }.getOrDefault("AI error $st")
 
     // thinking is kept as low as each model allows: minimal -> low -> budget 0 -> default (remembered per model)
-    private fun gemini(prompt: String, temp: Double): JSONObject? {
+    private fun gemini(prompt: String, temp: Double, audio: String? = null): JSONObject? {
         lastErr = ""
         val c = cfg()
         val key = c.optString("key"); val model = c.optString("model")
@@ -231,8 +242,11 @@ class QaPopup(private val ctx: Context) {
                     1 -> gc.put("thinkingConfig", JSONObject().put("thinkingLevel", "low"))
                     2 -> gc.put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
                 }
+                val parts = JSONArray()
+                if (audio != null) parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "audio/aac").put("data", audio)))
+                parts.put(JSONObject().put("text", prompt))
                 val body = JSONObject()
-                    .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+                    .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
                     .put("generationConfig", gc)
                 val (st, tx) = post("https://generativelanguage.googleapis.com/v1beta/$m:generateContent", key, body.toString())
                 if (st == 200) {
@@ -273,6 +287,16 @@ Question (Romanian): ${x.q}
 Words the answer should use: ${x.words.joinToString(", ")}
 Learner's answer: $a
 Return JSON only: {"model":"one good answer in Romanian that uses the target words","model_en":"English translation of it","variations":[{"ro":"a different short way to answer","en":"English"},{"ro":"a different medium or more formal way","en":"English"},{"ro":"a longer way with more detail","en":"English"}],"tip":"one short tip in English about the key word or structure"}"""
+
+    private fun voicePrompt(x: Q) = """You are a patient Romanian teacher for an adult English-speaking learner (level A2-B1). The attached audio is the learner SPEAKING their answer to this question.
+Question (Romanian): ${x.q}
+Words the answer should use: ${x.words.joinToString(", ")}
+1) Transcribe exactly what the learner said, in Romanian, keeping their mistakes (do not fix them). If you hear no speech at all, set "audible" to false.
+2) Judge the content like a teacher. "type": "good" (answers the question, understandable), "partial" (answers it with mistakes), "unrelated" or "dontknow". Be generous: any understandable, relevant answer counts as correct.
+3) Judge the speaking only as far as you can really hear it: clarity, stress, rhythm and sounds. Do not invent problems. List at most 3 words that sounded unclear or wrong, each with a short tip. If you cannot tell, say so in the summary.
+Keep every explanation short and in simple English.
+Return JSON only: {"audible":true or false,"heard":"transcript","type":"good|partial|unrelated|dontknow","score":0-100,"correct":true or false,"qen":"English meaning of the question","corrected":"the transcript corrected, keeping the meaning (empty for dontknow or unrelated)","mistakes":[{"wrong":"the exact wrong part","right":"the fixed part","why":"short English reason"}],"used":["target words used correctly"],"missed":["target words used wrongly or not used"],"speak":{"score":0-100,"summary":"one short sentence in simple English","words":[{"word":"Romanian word","tip":"short tip in English"}]}}
+At most 3 mistakes."""
 
     private fun explainPrompt(sel: String, sent: String) = """An English-speaking learner (level A2-B1) selected this Romanian text: "$sel" from the sentence: "$sent"
 Return JSON only: {"en":"English translation of the selected text","why":"one to three simple English sentences: why these words are used here (meaning, grammar form, tense or case) and the base form if useful"}"""
@@ -378,12 +402,14 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         q = first; hintOn = false; sending = false; showAns = false; typed = ""; sendId++
         lastFb = null; lastType = ""; lastA = ""; lastOk = false; lastDk = false
         lesson = null; lessonBusy = false; recorded = false
+        recording = false; lastVoice = false
         active = true
         showBubble()
         return 1
     }
 
     fun destroy() {
+        cancelVoice()
         finalizeRecord()
         removeCur(); active = false
         try { tts?.shutdown() } catch (_: Exception) {}
@@ -418,17 +444,17 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         anim?.removeAllListeners(); anim?.cancel(); anim = null
         hideKb()
         cur?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-        cur = null; edit = null; fbBox = null; sendB = null; bubbleSub = null
+        cur = null; edit = null; fbBox = null; sendB = null; bubbleSub = null; micB = null
         selView = null; xpBox = null; xpSel = null; xpRes = null
     }
 
-    private fun endSession() { finalizeRecord(); removeCur(); active = false; q = null }
+    private fun endSession() { cancelVoice(); finalizeRecord(); removeCur(); active = false; q = null }
 
     private fun hideKb() {
         try { ctx.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(edit?.windowToken, 0) } catch (_: Exception) {}
     }
 
-    private fun subText() = if (sending) "Checking your answer…" else if (lastFb != null) "Result ready · tap to open" else "Tap to answer"
+    private fun subText() = if (recording) "Recording… tap to open" else if (sending) "Checking your answer…" else if (lastFb != null) "Result ready · tap to open" else "Tap to answer"
 
     private fun slide(v: View, lp: WindowManager.LayoutParams, from: Int, to: Int, ms: Long, ip: TimeInterpolator, end: () -> Unit = {}) {
         anim?.removeAllListeners(); anim?.cancel()
@@ -536,7 +562,10 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
             setPadding(dp(18), dp(10), dp(6), dp(10))
             setOnClickListener { send(true) }
         }
-        row.addView(listen); row.addView(idk)
+        val spk = btn(if (recording) "Stop" else "Speak", 0xFFFDE4EA.toInt(), CORAL) { toggleVoice() }
+        spk.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) }
+        micB = spk
+        row.addView(listen); row.addView(spk); row.addView(idk)
         col.addView(row)
         ed.layoutParams = lpm(12); col.addView(ed)
         val sb = btn(if (sending) "Checking…" else "Send answer", FILL, Color.WHITE) { send(false) }
@@ -605,7 +634,7 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         }.start()
     }
 
-    private fun onResult(qq: Q, r: JSONObject?, a: String, dk: Boolean) {
+    private fun onResult(qq: Q, r: JSONObject?, a: String, dk: Boolean, voice: Boolean = false) {
         if (q !== qq || !active) return
         sendB?.text = "Send answer"
         if (r == null) {
@@ -613,11 +642,16 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
             toast("Couldn't check your answer. Check your internet and try again.")
             return
         }
+        if (voice && !r.optBoolean("audible", true)) {
+            lessonBusy = false; bubbleSub?.text = subText()
+            toast("I couldn't hear your voice. Try again closer to the microphone.")
+            return
+        }
         val score = r.optInt("score", 0).coerceIn(0, 100)
         r.put("score", score)
         val t = if (dk) "dontknow" else r.optString("type")
         val ok = !dk && t != "unrelated" && t != "dontknow" && (r.optBoolean("correct") || score >= 55)
-        lastFb = r; lastType = t; lastA = if (dk) "" else a; lastOk = ok; lastDk = dk
+        lastFb = r; lastType = t; lastA = if (dk) "" else if (voice) r.optString("heard") else a; lastOk = ok; lastDk = dk; lastVoice = voice
         bubbleSub?.text = subText()
         renderFb()
     }
@@ -658,7 +692,7 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         }
         add(tv(title, 17f, if (lastOk) GREEN else if (dk) VIOLET else CORAL, true), 14)
         r.optString("qen").takeIf { it.isNotBlank() }?.let { add(tv("Question: $it", 13f, MUTED)) }
-        if (lastA.isNotBlank()) add(tv("You said: $lastA", 14f))
+        if (lastA.isNotBlank()) add(tv((if (lastVoice) "I heard: " else "You said: ") + lastA, 14f))
         val cor = r.optString("corrected")
         if (cor.isNotBlank() && !dk && lastType != "unrelated") add(selectable("Better: $cor", 15f, true))
         r.optJSONArray("mistakes")?.let { m ->
@@ -666,6 +700,20 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
                 val x = m.optJSONObject(i) ?: continue
                 if (x.optString("wrong").isBlank()) continue
                 add(tv(x.optString("wrong") + "  →  " + x.optString("right") + "\n" + x.optString("why"), 13f))
+            }
+        }
+        r.optJSONObject("speak")?.let { sp ->
+            if (sp.has("score")) {
+                add(tv("Speaking · " + sp.optInt("score") + "/100", 15f, VIOLET, true), 14)
+                sp.optString("summary").takeIf { it.isNotBlank() }?.let { add(tv(it, 13f), 4) }
+                sp.optJSONArray("words")?.let { w ->
+                    for (i in 0 until minOf(w.length(), 3)) {
+                        val x = w.optJSONObject(i) ?: continue
+                        if (x.optString("word").isBlank()) continue
+                        add(tv(x.optString("word") + ": " + x.optString("tip"), 13f), 6)
+                    }
+                }
+                add(tv("An estimate from what the AI could hear, not a phonetic exam.", 11f, MUTED), 6)
             }
         }
         val show = showAns || !lastOk
@@ -701,6 +749,82 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         db.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         btns.addView(db)
         add(btns, 18)
+    }
+
+    // ---------------------------------------------------------------- voice answers
+    private fun ensureVoiceRx() {
+        if (voiceRx != null) return
+        val rx = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) {
+                if (i?.action == "com.ebrahim.roflash.VOICE_STARTED") recStarted = true else onVoiceDone(i)
+            }
+        }
+        val f = IntentFilter("com.ebrahim.roflash.VOICE_DONE")
+        f.addAction("com.ebrahim.roflash.VOICE_STARTED")
+        if (Build.VERSION.SDK_INT >= 33) ctx.registerReceiver(rx, f, Context.RECEIVER_NOT_EXPORTED) else ctx.registerReceiver(rx, f)
+        voiceRx = rx
+    }
+
+    private fun cancelVoice() {
+        if (recording) ctx.sendBroadcast(Intent("com.ebrahim.roflash.VOICE_CANCEL").setPackage(ctx.packageName))
+        recording = false
+        voiceRx?.let { try { ctx.unregisterReceiver(it) } catch (_: Exception) {} }
+        voiceRx = null
+    }
+
+    private fun toggleVoice() {
+        if (q == null || sending) return
+        if (recording) {
+            micB?.text = "Processing…"
+            ctx.sendBroadcast(Intent("com.ebrahim.roflash.VOICE_STOP").setPackage(ctx.packageName))
+            return
+        }
+        ensureVoiceRx()
+        try { tts?.stop() } catch (_: Exception) {}
+        typed = edit?.text?.toString() ?: ""
+        recording = true; recStarted = false
+        micB?.text = "Stop"; bubbleSub?.text = subText()
+        try {
+            ctx.startActivity(Intent(ctx, VoiceActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) { recording = false; micB?.text = "Speak"; toast("Couldn't open the microphone here. Open Ro Flash to answer by voice."); return }
+        h.postDelayed({
+            if (recording && !recStarted) { recording = false; micB?.text = "Speak"; bubbleSub?.text = subText(); toast("Couldn't start recording from here. Open Ro Flash to answer by voice.") }
+        }, 4000)
+    }
+
+    private fun onVoiceDone(i: Intent?) {
+        val err = i?.getStringExtra("err") ?: ""
+        recording = false
+        micB?.text = "Speak"
+        bubbleSub?.text = subText()
+        if (err.isNotEmpty()) {
+            if (err == "perm") toast("Microphone permission is needed. Open Ro Flash once and allow it.")
+            else if (err != "cancelled") toast("I couldn't hear anything. Try again.")
+            return
+        }
+        val path = i?.getStringExtra("path") ?: return
+        val bytes = runCatching { File(path).readBytes() }.getOrNull()
+        if (bytes == null || bytes.size < 800) { toast("I couldn't hear anything. Try again."); return }
+        sendVoice(Base64.encodeToString(bytes, Base64.NO_WRAP))
+    }
+
+    private fun sendVoice(b64: String) {
+        val qq = q ?: return
+        if (sending) return
+        sending = true
+        lastFb = null; lesson = null; lessonBusy = true; recorded = false; showAns = false
+        fbBox?.removeAllViews()
+        sendB?.text = "Checking…"
+        bubbleSub?.text = subText()
+        val my = ++sendId
+        Thread {
+            val r = gemini(voicePrompt(qq), 0.3, b64)
+            h.post { if (my == sendId) { sending = false; onResult(qq, r, "", false, true) } }
+        }.start()
+        Thread {
+            val l = gemini(lessonPrompt(qq, "(spoken answer)"), 0.6)
+            h.post { if (my == sendId) { lessonBusy = false; lesson = l; onLesson() } }
+        }.start()
     }
 
     // ---------------------------------------------------------------- tap a word / block to translate
