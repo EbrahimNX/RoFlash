@@ -105,6 +105,8 @@ class MainActivity : Activity() {
             val e = getSharedPreferences("p", 0).getString("qa_err", "") ?: ""
             return JSONObject().put("n", n).put("err", e).toString()
         }
+        @JavascriptInterface fun qaTake(n: Int): String = QaPopup(applicationContext).take(n)
+        @JavascriptInterface fun qaEnsure() { QaPopup(applicationContext).prefill(true) }
         @JavascriptInterface fun qaRefill() { QaPopup(applicationContext).refillNow() }
         @JavascriptInterface fun qaTest() { sendBroadcast(Intent("com.ebrahim.roflash.TEST").setPackage(packageName)) }
         @JavascriptInterface fun pullResults(): String {

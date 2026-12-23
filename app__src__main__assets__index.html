@@ -82,8 +82,10 @@ input[type=text]{width:100%;padding:15px 18px;border:2px solid var(--g2);border-
 select{width:100%;padding:14px 16px;border:2px solid var(--g2);border-radius:18px;font-size:15px;background:#fff;color:var(--t);margin-top:12px}
 .sc2{overflow:auto;flex:1;min-height:0;padding-bottom:12px}.hl{border-radius:6px;padding:0 4px}
 .vr{padding:12px 0;border-top:1px solid var(--g2)}.vr:first-of-type{border-top:0}.fx{margin:14px 0}
+.wd{border-bottom:1.5px dotted #B8B0F0;border-radius:4px;padding:0 1px}.wd.sel{background:#D9D2FF}
+#xp{position:fixed;left:12px;right:12px;bottom:14px;background:#fff;border-radius:26px;padding:18px 20px;box-shadow:0 14px 40px rgba(30,27,58,.28);z-index:60;transform:translateY(160%);transition:transform .35s var(--ez)}#xp.on{transform:none}.xh{display:flex;justify-content:space-between;align-items:center;gap:10px}.xc2{border:0;background:#F4F2FF;width:32px;height:32px;border-radius:50%;flex:none}
 </style></head><body>
-<div id="a"></div><div id="md"></div><div id="fb"></div><nav id="nv"></nav><div id="ts"></div><input type="file" id="fi" accept="image/*" hidden onchange="readImg(this)">
+<div id="a"></div><div id="md"></div><div id="xp"></div><div id="fb"></div><nav id="nv"></nav><div id="ts"></div><input type="file" id="fi" accept="image/*" hidden onchange="readImg(this)">
 <div id="sp"><u></u><u></u><u></u><i style="left:0;background:#002B7F"></i><i style="left:33.3%;background:#FCD116"></i><i style="left:66.6%;background:#CE1126"></i></div>
 <script>
 const $=i=>document.getElementById(i),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -113,7 +115,7 @@ function back(){if(M){closeM();return true}if(QA){qaExit();render('pb');return t
 function tab(i){const m=i>T?'pf':'pb';T=i;cur=null;MV=0;render(m)}
 let busy=0;
 function render(m){if(!m||busy){doRender(m);return}busy=1;const a=$('a');a.classList.add('out');setTimeout(()=>{busy=0;a.classList.remove('out');doRender(m)},110)}
-function doRender(m){document.body.classList.toggle('ex',!!(X||QA));
+function doRender(m){document.body.classList.toggle('ex',!!(X||QA));$('xp').className='';WS=null;
 $('a').innerHTML=X?exHTML():QA?qaHTML():MV?mistHTML():cur?colHTML():[listHTML,exTab,setHTML][T]();
 const n=S.cols.filter(c=>!c.ex).reduce((a,c)=>a+c.cards.length,0);
 const fbh=X||QA?'':cur?`<button class=fy onclick="startX(${cur})">Exercise</button>`:T==0?`<button class=fab onclick="openM({t:'col',id:0})">+</button>`:'';if($('fb').dataset.h!==fbh){$('fb').dataset.h=fbh;$('fb').innerHTML=fbh}
@@ -186,15 +188,16 @@ function aiDone(id,st,tx){const p=AIP[id];delete AIP[id];if(p)p(st,tx)}
 function aiReq(path,body){return new Promise((ok,no)=>{const k=S.cfg.key;if(!k)return no(new Error('Add your Gemini key in Preferences'));const id='r'+(++AIN);
 AIP[id]=(st,tx)=>{if(st<0){const e0=new Error('No internet connection');e0.status=-1;return no(e0)}let j;try{j=JSON.parse(tx)}catch(x){return no(new Error('Unexpected reply from the AI'))}if(st>=400){const e1=new Error((j.error&&j.error.message)||'AI error '+st);e1.status=st;return no(e1)}ok(j)};
 try{Android.ai(id,'https://generativelanguage.googleapis.com/v1beta/'+path,k,body?JSON.stringify(body):'')}catch(x){delete AIP[id];no(new Error('AI is not available here'))}})}
+const TK=[{thinkingLevel:'minimal'},{thinkingLevel:'low'},{thinkingBudget:0},null];
 async function gen(prompt,temp){const cur=S.cfg.model;if(!cur)throw new Error('Choose an AI model in Preferences');
-const body={contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:temp||.8}};if(!S.cfg.nothink)body.generationConfig.thinkingConfig={thinkingBudget:0};
-const alts=(S.cfg.models||[]).map(m=>m.n).filter(n=>n!=cur&&/flash/i.test(n)&&!/image|tts|live|audio|exp|embed|thinking/i.test(n)).slice(0,2);
-for(const m of [cur,...alts])for(let t=0;t<2;t++){try{const j=await aiReq(m+':generateContent',body);
+const alts=(S.cfg.models||[]).map(m=>m.n).filter(n=>n!=cur&&/flash/i.test(n)&&!/image|tts|live|audio|exp|embed|thinking/i.test(n)).slice(0,2);S.cfg.tk=S.cfg.tk||{};
+for(const m of [cur,...alts])for(let t=0;t<2;t++){const tk=S.cfg.tk[m]||0,gc={responseMimeType:'application/json',temperature:temp||.8};if(TK[tk])gc.thinkingConfig=TK[tk];
+try{const j=await aiReq(m+':generateContent',{contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:gc});
 const x=(((j.candidates||[])[0]||{}).content?.parts||[]).map(p=>p.text||'').join('');try{return JSON.parse(x)}catch(e2){throw new Error('The AI reply was not understood, please try again')}}
-catch(er){if(er.status==400&&body.generationConfig.thinkingConfig){delete body.generationConfig.thinkingConfig;S.cfg.nothink=1;save();t--;continue}if(![429,500,502,503,504].includes(er.status))throw er;if(t==0){toast('The AI is busy, trying again…',2200);await new Promise(r=>setTimeout(r,1800))}}}
+catch(er){if(er.status==400&&/think/i.test(er.message)&&tk<3){S.cfg.tk[m]=tk+1;save();t--;continue}if(![429,500,502,503,504].includes(er.status))throw er;if(t==0){toast('The AI is busy, trying again…',2200);await new Promise(r=>setTimeout(r,1500))}}}
 throw new Error('The AI is very busy right now. Please try again in a minute, or pick another model in Preferences.')}
 function loadModels(){toast('Loading models…');aiReq('models?pageSize=200').then(j=>{const l=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>({n:m.name,d:m.displayName||m.name}));
-if(!l.length)throw new Error('This key has no usable models');S.cfg.models=l;if(!l.some(m=>m.n==S.cfg.model)){const f=l.find(m=>/flash/i.test(m.n)&&!/image|tts|live|audio|exp|embed/i.test(m.n))||l[0];S.cfg.model=f.n}save();render();toast('Models loaded')}).catch(er=>toast(er.message,4500))}
+if(!l.length)throw new Error('This key has no usable models');S.cfg.models=l;if(!l.some(m=>m.n==S.cfg.model)){const bd=/image|tts|live|audio|exp|embed|thinking/i,f=l.find(m=>/flash-lite/i.test(m.n)&&!bd.test(m.n))||l.find(m=>/flash/i.test(m.n)&&!bd.test(m.n))||l[0];S.cfg.model=f.n}save();try{Android.qaEnsure()}catch(x){}render();toast('Models loaded')}).catch(er=>toast(er.message,4500))}
 function bump(){const d=new Date(),z=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate(),t=z(d),y=new Date(d-864e5),s=S.streak||{n:0};if(s.d==t)return;s.n=s.d==z(y)?s.n+1:1;s.d=t;S.streak=s}
 function heroHTML(){const all=S.cols.filter(c=>!c.ex).flatMap(c=>c.cards),due=all.filter(k=>k.r!='e').length,n=(S.streak&&S.streak.n)||0;
 return`<div class=hero style="--i:2"><span class=chip style="background:rgba(255,255,255,.2)">${n?n+'-day streak':'Start your streak today'}</span><div class=ht>${due?`${due} words ready for today's Q&amp;A`:'Add words to start practising'}</div><div class=hb><i style="width:${all.length?Math.round((all.length-due)/all.length*100):0}%"></i></div><button class=hbtn onclick="heroGo()">Start practice</button></div>`}
@@ -211,14 +214,15 @@ const byRo=w=>{w=String(w).toLowerCase().trim();return S.cols.flatMap(c=>c.cards
 function pickWords(n,only){const pool=(only||S.cols.filter(c=>!c.ex).flatMap(c=>c.cards)).slice(),mw=new Set((S.mist||[]).flatMap(m=>m.words||[]).map(w=>String(w).toLowerCase())),
 w=k=>(k.r=='h'?8:k.r=='e'?1:3)+(mw.has(k.ro.toLowerCase())?5:0),out=[];
 while(out.length<n&&pool.length){const t=pool.reduce((a,k)=>a+w(k),0);let r=Math.random()*t,i=0;for(;i<pool.length-1;i++){r-=w(pool[i]);if(r<0)break}out.push(pool.splice(i,1)[0])}return out}
+let QF=0;
+async function qFill(){if(QF||!S.cfg.key||!S.cfg.model)return;S.qaq=S.qaq||[];if(S.qaq.length>=6)return;QF=1;
+try{const j=await gen(qPrompt(pickWords(8)),.8);(j.questions||[]).filter(x=>x&&x.q).forEach(x=>S.qaq.push({q:x.q,en:x.en||'',words:x.words||[]}));S.qaq=S.qaq.slice(-15);save()}catch(x){}QF=0}
 async function startQA(only){if(!S.cfg.key||!S.cfg.model){toast('Set up the AI in Preferences first',3500);T=2;cur=null;MV=0;render('pf');return}
 const ws=pickWords(8,only);if(!ws.length){toast('Add some words first');return}
+const queued=S.qaq||[];
+if(!only&&queued.length>=3){const list=queued.splice(0,5);S.qhist=[...(S.qhist||[]),...list.map(x=>x.q)].slice(-40);save();QA={load:0,i:0,tries:2,list,res:[],a:'',fb:null,busy:0,words:ws};cur=null;MV=0;render('pu');qFill();return}
 const me=QA={load:1,i:0,tries:2,list:[],res:[],a:'',fb:null,busy:0,words:ws};cur=null;MV=0;render('pu');
-try{const j=await gen(`You are a friendly Romanian tutor for an adult learner (level A2-B1). The learner is studying these words (Romanian = English):
-${ws.map(k=>'- '+k.ro+' = '+(k.en||'?')).join('\n')}
-Write 5 varied questions in Romanian that need the learner to answer with full sentences. Each question must naturally lead the learner to use 1 to 3 of the words above in the answer. Never give the word as a blank to fill in. Vary the topic, the style (describe, explain, give an opinion, give directions, short role-play, past or future) and the expected answer length (1 to 3 sentences). Keep the Romanian simple and natural.
-Return JSON only: {"questions":[{"q":"question in Romanian","en":"short English meaning of the question","words":["Romanian words from the list that the answer should use"]}]}`);
-if(QA!==me)return;me.list=(j.questions||[]).filter(q=>q&&q.q).slice(0,5);if(!me.list.length)throw new Error('No questions were created, please try again');me.load=0;render()}
+try{const j=await gen(qPrompt(ws),.8);if(QA!==me)return;me.list=(j.questions||[]).filter(x=>x&&x.q).slice(0,5);if(!me.list.length)throw new Error('No questions were created, please try again');S.qhist=[...(S.qhist||[]),...me.list.map(x=>x.q)].slice(-40);save();me.load=0;render()}
 catch(er){if(QA!==me)return;QA=null;render('pb');toast(er.message,4500)}}
 function qaExit(){QA=null}
 function qaTop(){return`<div class=top><button class=ib onclick="qaExit();render('pb')">${I.close}</button><span style="flex:1"></span>${QA.load||QA.done?'':`<span class=m style="font-weight:700;font-size:13px">Question ${QA.i+1} / ${QA.list.length}</span>`}</div>`}
@@ -229,50 +233,81 @@ if(q.fb)return fbHTML();
 const it=q.list[q.i];
 return qaTop()+`<div class=sc2><div class=sec style="margin-top:18px"><span class=chip style="background:#EDE9FF;color:#4B3FD6;margin:0">${q.tries} ${q.tries==1?'try':'tries'} left</span><div class=qq>${e(it.q)}</div>${q.hint?`<p class=m style="margin:0 0 6px;font-size:14px">${e(it.en||'')}</p>`:`<button class=lnk onclick="QA.hint=1;render()">Show English hint</button>`}<div style="margin-top:10px">${(it.words||[]).map(w=>`<span class=chip style="background:#F4F2FF">${e(w)}</span>`).join('')}</div></div>
 <textarea id=qa class=ta placeholder="Scrie răspunsul în română…" oninput="QA.a=this.value">${e(q.a)}</textarea><button class=lnk style="width:100%" onclick="qaSend(1)">I don't know — teach me how to answer</button></div><button class="btn p big" id=sb onclick="qaSend()">Send answer</button>`}
-function evalPrompt(it,a){return`You are a patient Romanian teacher for an adult English-speaking learner (level A2-B1). Teach, do not just test.
+function qPrompt(ws){const av=(S.qhist||[]).slice(-12);return`You are a friendly Romanian tutor for an adult learner (level A2-B1). The learner is studying these words (Romanian = English):
+${ws.map(k=>'- '+k.ro+' = '+(k.en||'?')).join('\n')}
+Write 5 varied questions in Romanian that need the learner to answer with full sentences. Each question must naturally lead the learner to use 1 to 3 of the words above in the answer. Never give the word as a blank to fill in. Vary the topic, the style (describe, explain, give an opinion, give directions, short role-play, past or future) and the expected answer length (1 to 3 sentences). Keep the Romanian simple and natural.${av.length?`
+Do not repeat or closely copy these earlier questions:
+${av.map(x=>'- '+x).join('\n')}`:''}
+Return JSON only: {"questions":[{"q":"question in Romanian","en":"short English meaning of the question","words":["Romanian words from the list that the answer should use"]}]}`}
+function verdictPrompt(it,a){return`You are a patient Romanian teacher for an adult English-speaking learner (level A2-B1).
 Question (Romanian): ${it.q}
 Words the answer should use: ${(it.words||[]).join(', ')}
 Learner's answer: ${a}
-First decide "type": "good" (answers the question, understandable, no serious errors), "partial" (understandable but with mistakes), "unrelated" (does not answer the question) or "dontknow" (says they do not know, or gives no real answer).
-Be flexible: any correct, natural answer in any style is fine, it does not have to match a model answer. Missing diacritics or a tiny typo is not a mistake.
-Write every explanation in simple English. Return JSON only:
-{"type":"good|partial|unrelated|dontknow","score":0-100 (0-15 for dontknow),"correct":true or false,"qen":"English meaning of the question","corrected":"the learner's answer corrected, keeping their meaning (empty for dontknow or unrelated)","mistakes":[{"wrong":"the exact wrong part","right":"the fixed part","why":"short English explanation of the rule"}],"model":"one good answer in Romanian that uses the target words","model_en":"English translation of the model answer","variations":[{"ro":"a different short way to answer","en":"English"},{"ro":"a different medium or more formal way","en":"English"},{"ro":"a longer way with more detail","en":"English"}],"tip":"one short learning tip about the key word or structure","used":["target words used correctly"],"missed":["target words used wrongly or not used"]}
-For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what the question is asking, and make "model" and "variations" rich so the learner can study them.`}
+Decide "type": "good" (answers the question and is understandable, small grammar mistakes are fine), "partial" (understandable but with clear mistakes), "unrelated" (does not answer the question) or "dontknow" (says they do not know, or gives no real answer).
+Be flexible and generous: any natural, correct answer in any style is fine. Missing diacritics or a tiny typo is not a mistake. "correct" is true whenever the answer is understandable and answers the question, even with small mistakes. List those mistakes so the learner can learn from them.
+Keep it short. Write explanations in simple English. Return JSON only:
+{"type":"good|partial|unrelated|dontknow","score":0-100 (0-15 for dontknow),"correct":true or false,"qen":"English meaning of the question","corrected":"the learner's answer corrected, keeping their meaning (empty for dontknow or unrelated)","mistakes":[{"wrong":"the exact wrong part","right":"the fixed part","why":"short English reason"}] (at most 3),"used":["target words used correctly"],"missed":["target words used wrongly or not used"]}`}
+function lessonPrompt(it,a){return`You are a patient Romanian teacher for an adult English-speaking learner (level A2-B1).
+Question (Romanian): ${it.q}
+Words the answer should use: ${(it.words||[]).join(', ')}
+Learner's answer: ${a}
+Return JSON only: {"model":"one good answer in Romanian that uses the target words","model_en":"English translation of the model answer","variations":[{"ro":"a different short way to answer","en":"English"},{"ro":"a different medium or more formal way","en":"English"},{"ro":"a longer way with more detail","en":"English"}],"tip":"one short learning tip about the key word or structure, in simple English"}`}
 async function qaSend(dk){const q=QA,it=q.list[q.i];let a=(q.a||'').trim();if(dk)a='(the learner does not know how to answer)';else if(!a)return toast('Write your answer first');if(q.busy)return;q.busy=1;const b=$('sb');if(b){b.textContent='Checking…';b.disabled=true}
-try{const r=await gen(evalPrompt(it,a),.3);if(QA!==q)return;r.score=Math.max(0,Math.min(100,Math.round(+r.score||0)));const t=dk?'dontknow':String(r.type||'');
-const ok=!dk&&!!r.correct&&r.score>=60&&t!='unrelated'&&t!='dontknow';q.busy=0;if(t!='dontknow')q.tries--;const last=ok||t=='dontknow'||q.tries<=0;q.fb={r,a:dk?'':a,ok,last,t};if(last)qaApply(it,r,a,ok,t);render()}
+const pB=gen(lessonPrompt(it,a),.5).catch(()=>null);
+try{const r=await gen(verdictPrompt(it,a),.3);if(QA!==q)return;r.score=Math.max(0,Math.min(100,Math.round(+r.score||0)));const t=dk?'dontknow':String(r.type||'');
+const ok=!dk&&t!='unrelated'&&t!='dontknow'&&(!!r.correct||r.score>=55);q.busy=0;if(t!='dontknow')q.tries--;const last=ok||t=='dontknow'||q.tries<=0;
+const f=q.fb={r,a:dk?'':a,ok,last,t,lp:1};
+pB.then(L=>{f.lp=0;if(L){Object.assign(r,L);if(f.entry){Object.assign(f.entry,{model:r.model||'',men:r.model_en||'',vars:(r.variations||[]).slice(0,3),tip:r.tip||''});save()}}if(QA===q&&q.fb===f)render()});
+if(last)f.entry=qaApply(it,r,a,ok,t);render()}
 catch(er){if(QA!==q)return;q.busy=0;toast(er.message,4500);render()}}
+function qaGiveUp(){const q=QA,f=q.fb;f.last=true;q.tries=0;f.entry=qaApply(q.list[q.i],f.r,f.a,f.ok,f.t);render()}
 function qaApply(it,r,a,ok,t){const used=(r.used||[]).map(byRo).filter(Boolean),miss=(r.missed&&r.missed.length?r.missed:(t=='dontknow'||t=='unrelated'?it.words||[]:[])).map(byRo).filter(Boolean);
-used.forEach(k=>{k.s=(k.s||0)+1;if(k.s>=2){k.r=k.r=='h'?'n':'e';k.s=0}else if(!k.r)k.r='n'});miss.forEach(k=>{k.r='h';k.s=0});
-if(!ok||(r.missed||[]).length)S.mist=[{t:Date.now(),q:it.q,qen:r.qen||it.en||'',a:t=='dontknow'?'':a,better:r.corrected||'',mk:(r.mistakes||[]).slice(0,5),model:r.model||'',men:r.model_en||'',vars:(r.variations||[]).slice(0,3),tip:r.tip||'',words:(r.missed&&r.missed.length?r.missed:it.words||[])},...(S.mist||[])].slice(0,100);
-if(QA)QA.res.push({score:r.score,ok});save()}
+used.forEach(k=>{k.s=(k.s||0)+1;if(k.s>=2){k.r=k.r=='h'?'n':'e';k.s=0}else if(!k.r)k.r='n'});miss.forEach(k=>{k.r='h';k.s=0});let en=null;
+if(!ok||(r.missed||[]).length){en={t:Date.now(),q:it.q,qen:r.qen||it.en||'',a:t=='dontknow'?'':a,better:r.corrected||'',mk:(r.mistakes||[]).slice(0,5),model:r.model||'',men:r.model_en||'',vars:(r.variations||[]).slice(0,3),tip:r.tip||'',words:(r.missed&&r.missed.length?r.missed:it.words||[])};S.mist=[en,...(S.mist||[])].slice(0,100)}
+if(QA)QA.res.push({score:r.score,ok});save();return en}
 function ring(sc,ok){return`<div class=ring><svg width=150 height=150 viewBox="0 0 150 150" aria-hidden="true"><circle cx=75 cy=75 r=62 fill=none stroke="#E4DFFF" stroke-width=14 /><circle cx=75 cy=75 r=62 fill=none stroke="${ok?'#2ED8A7':'#FF5C7A'}" stroke-width=14 stroke-linecap=round stroke-dasharray="${(3.896*sc).toFixed(0)} 390" transform="rotate(-90 75 75)"/></svg><b>${sc}<small>${sc>=85?'Excellent':sc>=70?'Very good':sc>=60?'Good':'Keep going'}</small></b></div>`}
 const lab=t=>`<div class=m style="font-size:11px;font-weight:700;letter-spacing:.08em">${t}</div>`;
 function lessonHTML(m){return(m.mk||[]).filter(x=>x&&x.wrong).length?`<div class=sec><b>What to fix</b>${m.mk.filter(x=>x&&x.wrong).map(x=>`<div class=fx><span class=hl style="background:#FFE1E8">${e(x.wrong)}</span> → <span class=hl style="background:#D3F5E8">${e(x.right||'')}</span><div style="font-size:13px;line-height:1.45;margin-top:6px">${e(x.why||'')}</div></div>`).join('')}</div>`:''}
-function sayHTML(m){const v=(m.vars||[]).filter(x=>x&&x.ro);return(m.model?`<div class=sec>${lab('SAY IT LIKE THIS')}<div style="font-size:17px;font-weight:700;margin:8px 0 4px">${e(m.model)}</div><div class=m style="font-size:13px">${e(m.men||'')}</div></div>`:'')+(v.length?`<div class=sec><b>Other ways to answer</b><div style="margin-top:6px">${v.map(x=>`<div class=vr><div style="font-weight:700;font-size:15px">${e(x.ro)}</div><div class=m style="font-size:13px;margin-top:2px">${e(x.en||'')}</div></div>`).join('')}</div></div>`:'')}
+let WS=null,XPC={};
+function tk(t){let i=0;return`<span class=tkw data-t="${e(t)}">`+String(t).replace(/([\p{L}\p{M}][\p{L}\p{M}'’-]*)|([^\p{L}\p{M}]+)/gu,(m,w,o)=>w?`<span class=wd data-i=${i++} onclick="wsel(this)">${e(w)}</span>`:e(o))+'</span>'}
+function clearSel(){document.querySelectorAll('.wd.sel').forEach(w=>w.classList.remove('sel'));WS=null}
+function wsel(el){const box=el.closest('.tkw'),i=+el.dataset.i,ws=[...box.querySelectorAll('.wd')];
+if(!WS||WS.box!==box||WS.b!=null){clearSel();WS={box,a:i,b:null};el.classList.add('sel');return}
+WS.b=i;const lo=Math.min(WS.a,i),hi=Math.max(WS.a,i);ws.forEach((w,k)=>w.classList.toggle('sel',k>=lo&&k<=hi));
+explain(box.dataset.t,ws.slice(lo,hi+1).map(w=>w.textContent).join(' '))}
+function xpClose(){$('xp').className='';clearSel()}
+async function explain(sent,ph){const k=sent+'|'+ph,xp=$('xp'),hd=`<div class=xh><b style="font-size:16px">${e(ph)}</b><button class=xc2 onclick="xpClose()">✕</button></div>`;
+xp.className='on';xp.innerHTML=hd+'<p class=m style="margin:10px 0 0">Explaining…</p>';
+try{const r=XPC[k]||(XPC[k]=await gen(`Romanian sentence: "${sent}"
+The learner selected this part: "${ph}"
+Return JSON only: {"tr":"English translation of the selected part","why":"one or two short sentences in simple English: what it is (word type or form) and why it is used in this sentence"}`,.3));
+if(xp.className=='on')xp.innerHTML=hd+`<div style="font-size:20px;font-weight:800;margin:10px 0 6px">${e(r.tr||'')}</div><div style="font-size:13px;line-height:1.5">${e(r.why||'')}</div>`}
+catch(er){if(xp.className=='on')xp.innerHTML=hd+`<p class=m style="margin:10px 0 0">${e(er.message)}</p>`}}
+function sayHTML(m){const v=(m.vars||[]).filter(x=>x&&x.ro);return(m.model?`<div class=sec>${lab('SAY IT LIKE THIS')}<div style="font-size:17px;font-weight:700;margin:8px 0 4px">${tk(m.model)}</div><div class=m style="font-size:13px">${e(m.men||'')}</div></div>`:'')+(v.length?`<div class=sec><b>Other ways to answer</b><div style="margin-top:6px">${v.map(x=>`<div class=vr><div style="font-weight:700;font-size:15px">${tk(x.ro)}</div><div class=m style="font-size:13px;margin-top:2px">${e(x.en||'')}</div></div>`).join('')}</div></div>`:'')+(m.pend&&!m.model?`<div class=sec><p class=m style="margin:0">Preparing examples…</p></div>`:'')+((m.model||v.length)?`<p class=m style="font-size:12px;margin:0 6px 14px">Tap a word, or two words for a phrase, to see what it means.</p>`:'')}
 function fbHTML(){const q=QA,f=q.fb,r=f.r,t=f.t,dk=t=='dontknow',more=!f.ok&&!f.last,end=q.i>=q.list.length-1,show=q.show||f.ok||f.last||t=='unrelated'||dk,it=q.list[q.i];
-const m={mk:r.mistakes,model:r.model,men:r.model_en,vars:r.variations};
-return qaTop()+`<div class=sc2>`+(dk?`<div class=sec style="margin-top:18px;background:#EDE9FF"><b style="font-size:18px">No problem, let's learn it</b><p class=m style="margin:8px 0 0;font-size:13px;line-height:1.5">Read how to answer, then continue.</p></div>`:ring(r.score,f.ok))+
+const m={mk:r.mistakes,model:r.model,men:r.model_en,vars:r.variations,pend:f.lp},hasFix=(r.mistakes||[]).some(x=>x&&x.wrong);
+return qaTop()+`<div class=sc2>`+(dk?`<div class=sec style="margin-top:18px;background:#EDE9FF"><b style="font-size:18px">No problem, let's learn it</b><p class=m style="margin:8px 0 0;font-size:13px;line-height:1.5">Read how to answer, then continue.</p></div>`:ring(r.score,f.ok)+(f.ok&&hasFix?`<p style="text-align:center;font-weight:700;margin:6px 0 0">Good answer! A few small fixes:</p>`:''))+
 `<div class=sec style="margin-top:18px">${lab('QUESTION')}<div style="font-size:16px;font-weight:700;margin:6px 0 2px">${e(it.q)}</div><div class=m style="font-size:13px;margin-bottom:${f.a?14:0}px">${e(r.qen||it.en||'')}</div>`+
 (f.a?`${lab('YOU SAID')}<div style="font-size:16px;margin:6px 0 ${r.corrected&&t!='unrelated'?14:0}px">${e(f.a)}</div>`:'')+
-(r.corrected&&t!='unrelated'&&!dk?`${lab('BETTER')}<div style="font-size:16px;font-weight:700;margin:6px 0 0"><span class=hl style="background:#D3F5E8">${e(r.corrected)}</span></div>`:'')+`</div>`+
+(r.corrected&&t!='unrelated'&&!dk?`${lab('BETTER')}<div style="font-size:16px;font-weight:700;margin:6px 0 0"><span class=hl style="background:#D3F5E8">${tk(r.corrected)}</span></div>`:'')+`</div>`+
 lessonHTML(m)+(r.tip?`<div class=sec style="background:#FFF8DC"><b>Tip</b><p style="margin:6px 0 0;font-size:13px;line-height:1.5">${e(r.tip)}</p></div>`:'')+
 (show?sayHTML(m):`<button class="btn big" style="margin-bottom:14px" onclick="QA.show=1;render()">Show me how to answer</button>`)+
-((r.used||[]).length||(r.missed||[]).length?`<div class=sec style="padding:16px 18px"><b style="font-size:14px">Your words</b><div style="margin-top:10px">${(r.used||[]).map(w=>`<span class=chip style="background:#D3F5E8">${e(w)}</span>`).join('')}${(r.missed||[]).map(w=>`<span class=chip style="background:#FFF1C9">${e(w)} · review</span>`).join('')}</div></div>`:'')+`</div>
-<button class="btn p big" onclick="${more?'QA.fb=null;render()':'qaNext()'}">${more?'Try again':end?'Finish':'Next question'}</button>`}
-function qaNext(){const q=QA;q.i++;if(q.i>=q.list.length){q.done=1;const n=q.res.length||1,avg=Math.round(q.res.reduce((a,x)=>a+x.score,0)/n);q.avg=avg;S.lastQA={t:Date.now(),avg,ok:q.res.filter(x=>x.ok).length,n:q.res.length};bump();save()}else{q.tries=2;q.a='';q.fb=null;q.hint=0;q.show=0}render()}
+((r.used||[]).length||(r.missed||[]).length?`<div class=sec style="padding:16px 18px"><b style="font-size:14px">Your words</b><div style="margin-top:10px">${(r.used||[]).map(w=>`<span class=chip style="background:#D3F5E8">${e(w)}</span>`).join('')}${(r.missed||[]).map(w=>`<span class=chip style="background:#FFF1C9">${e(w)} · review</span>`).join('')}</div></div>`:'')+`</div>`+
+(more?`<div class=row style="gap:10px"><button class="btn big" style="flex:1" onclick="qaGiveUp()">Skip</button><button class="btn p big" style="flex:2" onclick="QA.fb=null;render()">Try again</button></div>`:`<button class="btn p big" onclick="qaNext()">${end?'Finish':'Next question'}</button>`)}
+function qaNext(){const q=QA;q.i++;if(q.i>=q.list.length){qFill();q.done=1;const n=q.res.length||1,avg=Math.round(q.res.reduce((a,x)=>a+x.score,0)/n);q.avg=avg;S.lastQA={t:Date.now(),avg,ok:q.res.filter(x=>x.ok).length,n:q.res.length};bump();save()}else{q.tries=2;q.a='';q.fb=null;q.hint=0;q.show=0}render()}
 function sumHTML(){const q=QA,ok=q.res.filter(x=>x.ok).length;
 return qaTop()+`<div class=sc2><h1 style="text-align:center;margin:10px 0 0">Well done!</h1><p class=m style="text-align:center;margin:6px 0 0">${ok} of ${q.res.length} answers correct</p>${ring(q.avg,q.avg>=60)}<div class=sec style="margin-top:20px"><b>Words to review</b><div style="margin-top:12px">${[...new Set((S.mist||[]).slice(0,q.res.length*2).flatMap(m=>m.words||[]))].slice(0,12).map(w=>`<span class=chip style="background:#FFF1C9">${e(w)}</span>`).join('')||'<span class=m>Nothing, great work!</span>'}</div></div></div><div class=row style="gap:10px"><button class="btn big" style="flex:1" onclick="qaExit();MV=1;render('pf')">Mistakes</button><button class="btn p big" style="flex:1" onclick="qaExit();T=1;render('pb')">Done</button></div>`}
 function mistHTML(){const L=S.mist||[];return`<div class=row style="margin-bottom:20px"><button class=ib onclick="MV=0;render('pb')">${I.back}</button><h2 style="font-size:24px;font-weight:800">Mistakes notebook</h2></div>`+
 (L.length?`<button class="btn p big" style="margin-bottom:12px" onclick="practiceMist()">Practice these words</button>`:'<p class=m style="margin:30px 8px">Nothing here yet. Answers you get wrong will be saved here with lessons.</p>')+
-L.map((m,i)=>`<div class=sec style="padding:18px"><div style="font-size:15px;font-weight:700">${e(m.q)}</div><div class=m style="font-size:13px;margin:2px 0 12px">${e(m.qen||'')}</div>${m.a?`<div style="margin-bottom:8px"><span class=hl style="background:#FFE1E8">${e(m.a)}</span></div>`:''}${m.better?`<div style="font-weight:700"><span class=hl style="background:#D3F5E8">${e(m.better)}</span></div>`:''}${lessonHTML(m)}${m.tip?`<p style="font-size:13px;line-height:1.45;margin:12px 0 0">${e(m.tip)}</p>`:''}${sayHTML(m).replace(/class=sec/g,'class=sec style="box-shadow:none;background:#F4F2FF;margin:12px 0 0"')}<button class=btn style="margin-top:14px;padding:11px 18px" onclick="delMist(${i})">Got it</button></div>`).join('')}
+L.map((m,i)=>`<div class=sec style="padding:18px"><div style="font-size:15px;font-weight:700">${e(m.q)}</div><div class=m style="font-size:13px;margin:2px 0 12px">${e(m.qen||'')}</div>${m.a?`<div style="margin-bottom:8px"><span class=hl style="background:#FFE1E8">${e(m.a)}</span></div>`:''}${m.better?`<div style="font-weight:700"><span class=hl style="background:#D3F5E8">${tk(m.better)}</span></div>`:''}${lessonHTML(m)}${m.tip?`<p style="font-size:13px;line-height:1.45;margin:12px 0 0">${e(m.tip)}</p>`:''}${sayHTML(m).replace(/class=sec/g,'class=sec style="box-shadow:none;background:#F4F2FF;margin:12px 0 0"')}<button class=btn style="margin-top:14px;padding:11px 18px" onclick="delMist(${i})">Got it</button></div>`).join('')}
 function delMist(i){S.mist.splice(i,1);save();render()}
 function practiceMist(){const ws=[...new Set((S.mist||[]).flatMap(m=>m.words||[]).map(w=>String(w).toLowerCase()))].map(byRo).filter(Boolean);startQA(ws.length?ws:undefined)}
 function mergeResults(){let a=[];try{a=JSON.parse(Android.pullResults()||'[]')}catch(x){return}if(!a.length)return;
-a.forEach(x=>{const r=x.r||{};r.qen=r.qen||x.qen;qaApply({q:x.q,en:x.qen,words:x.words||[]},r,x.a||'',!!x.ok,x.type||'')});bump();save();if(!X&&!QA)render()}
+a.forEach(x=>{S.qhist=[...(S.qhist||[]),x.q].slice(-40);const r=x.r||{};r.qen=r.qen||x.qen;qaApply({q:x.q,en:x.qen,words:x.words||[]},r,x.a||'',!!x.ok,x.type||'')});bump();save();if(!X&&!QA)render()}
+function pickFast(){const l=S.cfg.models||[],f=l.find(m=>/flash-lite|flash_lite/i.test(m.n)&&!/image|tts|live|audio|exp|embed|thinking/i.test(m.n));if(!f)return toast('No Flash-Lite model in your list');S.cfg.model=f.n;save();render();toast('Using '+f.d)}
 function qaPrep(){try{Android.qaRefill();toast('Preparing questions…',2500)}catch(x){toast('Not available here')}[6000,12000,20000].forEach(t=>setTimeout(()=>{if(T==2&&!X&&!QA&&!M&&!MV)render()},t))}
 function qaTry(){if(!S.cfg.on)return toast('Turn on passive exposure first');try{Android.qaTest()}catch(x){}}
-function cf(k,v){S.cfg[k]=v;save();render()}
+function cf(k,v){S.cfg[k]=v;save();if(k=='key'||k=='model')try{Android.qaEnsure()}catch(x){}render()}
 function togOn(){if(!S.cfg.on){let ok=true;try{ok=Android.canOverlay()}catch(x){}if(!ok){toast('Allow "Display over other apps", then switch it on again');Android.askOverlay();return}}cf('on',!S.cfg.on)}
 function setHTML(){const c=S.cfg;let us=false,bo=true,qs={n:0,err:''};try{qs=JSON.parse(Android.qaStatus())}catch(x){}try{us=Android.hasUsage()}catch(x){}try{bo=Android.batteryOk()}catch(x){}let n=0;const sc=(h)=>`class=sec style="--i:${n++}"`;
 return`<h1>Preferences</h1>
@@ -282,13 +317,13 @@ return`<h1>Preferences</h1>
 <div ${sc()}><h4>Between</h4><div class=rw><span>All day</span><button class="tg ${c.all?'on':''}" onclick="cf('all',!S.cfg.all)"></button></div>${c.all?'':`<div class=rw style="margin-top:20px"><input type=time value="${c.from}" onchange="cf('from',this.value)"><span class=m>to</span><input type=time value="${c.to}" onchange="cf('to',this.value)"></div>`}</div>
 <div ${sc()}><h4>Popup style</h4><div class=seg><button class="${(c.pstyle||'qa')=='qa'?'on':''}" onclick="cf('pstyle','qa')">Q&amp;A (AI)</button><button class="${c.pstyle=='cards'?'on':''}" onclick="cf('pstyle','cards')">Flashcards</button></div><p class=m style="margin:14px 0 0;font-size:12.5px;line-height:1.45">Q&amp;A shows a question bubble you tap to answer. It needs your Gemini key and internet, and falls back to a flashcard only if the AI cannot reply.</p>
 <div style="margin-top:16px;font-size:13px;line-height:1.5">${qs.err?`<b style="color:#D92D50">Problem:</b> ${e(qs.err)}`:`<b>${qs.n}</b> question${qs.n==1?'':'s'} ready`}</div>
-<div class=row style="gap:10px;margin-top:12px;flex-wrap:wrap"><button class=btn onclick="qaPrep()">Prepare questions</button><button class="btn p" onclick="qaTry()">Show test popup</button></div></div>
+<div class=row style="gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn p" onclick="qaTry()">Show test popup</button></div></div>
 <div ${sc()}><h4>Card face</h4><div class=seg><button class="${c.face=='ro'?'on':''}" onclick="cf('face','ro')">Romanian</button><button class="${c.face=='en'?'on':''}" onclick="cf('face','en')">English</button></div><div class=rw style="margin-top:20px"><span>Include pictures in popups</span><button class="tg ${c.pics?'on':''}" onclick="cf('pics',!S.cfg.pics)"></button></div></div>
 <div ${sc()}><h4>Show cards from</h4>${S.cols.map(k=>`<span class="chip ${k.ps?'on':''}" onclick="col(${k.id}).ps=!col(${k.id}).ps;save();render()">${e(k.name)}</span>`).join('')||'<span class=m>No collections yet</span>'}</div>
 <div ${sc()}><h4>Hide popups in apps</h4><div class=rw><span>${c.skip.length?c.skip.length+' apps hidden':'No apps chosen'}</span><button class="btn p" onclick="openApps()">Choose apps</button></div>${us?'':'<p class=m style="margin:16px 0 10px;font-size:13px">To know which app is open, Ro Flash needs Usage access.</p><button class=btn onclick="Android.askUsage()">Grant usage access</button>'}</div>
-<div ${sc()}><h4>AI (Gemini)</h4><input type=password placeholder="Paste your Gemini API key" value="${e(c.key||'')}" onchange="cf('key',this.value.trim())" style="width:100%;padding:15px 18px;border:2px solid var(--g2);border-radius:18px;font-size:16px;background:#fff;color:var(--t)"><div class=rw style="margin-top:16px"><span class=m style="font-size:13px">${c.model?e(c.model.replace('models/','')):'No model chosen yet'}</span><button class="btn p" onclick="loadModels()">${(c.models||[]).length?'Refresh':'Load models'}</button></div>${(c.models||[]).length?`<select onchange="cf('model',this.value)">${c.models.map(m=>`<option value="${e(m.n)}" ${m.n==c.model?'selected':''}>${e(m.d)}</option>`).join('')}</select>`:''}<p class=m style="margin:14px 0 0;font-size:12.5px;line-height:1.45">Your key stays on this phone. Questions and answers are sent to Google when you use Q&amp;A.</p></div>
+<div ${sc()}><h4>AI (Gemini)</h4><input type=password placeholder="Paste your Gemini API key" value="${e(c.key||'')}" onchange="cf('key',this.value.trim())" style="width:100%;padding:15px 18px;border:2px solid var(--g2);border-radius:18px;font-size:16px;background:#fff;color:var(--t)"><div class=rw style="margin-top:16px"><span class=m style="font-size:13px">${c.model?e(c.model.replace('models/','')):'No model chosen yet'}</span><span class=row style="gap:8px"><button class=btn onclick="pickFast()">Fastest</button><button class="btn p" onclick="loadModels()">${(c.models||[]).length?'Refresh':'Load models'}</button></span></div>${(c.models||[]).length?`<select onchange="cf('model',this.value)">${c.models.map(m=>`<option value="${e(m.n)}" ${m.n==c.model?'selected':''}>${e(m.d)}</option>`).join('')}</select>`:''}<p class=m style="margin:14px 0 0;font-size:12.5px;line-height:1.45">Your key stays on this phone. Questions and answers are sent to Google when you use Q&amp;A.</p></div>
 <div ${sc()}><h4>Reliability</h4><div class=rw><span>Run in background</span>${bo?'<span class=m>Allowed ✓</span>':'<button class="btn p" onclick="Android.askBattery()">Allow</button>'}</div><p class=m style="margin:14px 0 0;font-size:13px">Without this, some phones stop the popups once the app is closed.</p></div>
 <div ${sc()}><h4>Backup</h4><div class=rw><span>All collections as text</span><button class="btn p" onclick="exp(0)">Export .txt</button></div></div>
 <p class=m style="margin:0 8px">Easy cards appear less often, Hard cards more often.</p>`}
-render();if(LOADED||S.cols.length)save();mergeResults();
+render();if(LOADED||S.cols.length)save();mergeResults();qFill();try{Android.qaEnsure()}catch(x){}
 </script></body></html>

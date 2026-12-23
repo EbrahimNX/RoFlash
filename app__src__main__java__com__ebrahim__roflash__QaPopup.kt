@@ -13,7 +13,14 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.text.InputType
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
 import android.text.TextUtils
+import android.text.method.LinkMovementMethod
+import android.text.style.BackgroundColorSpan
+import android.text.style.ClickableSpan
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -40,6 +47,12 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 class QaPopup(private val ctx: Context) {
+    companion object {
+        private val lock = Any()
+        private val refilling = AtomicBoolean(false)
+        private const val TARGET = 8
+    }
+
     private class Q(val q: String, val en: String, val words: List<String>)
 
     private class MaxScroll(c: Context, val maxH: Int) : ScrollView(c) {
@@ -60,8 +73,6 @@ class QaPopup(private val ctx: Context) {
     private val d: Float = ctx.resources.displayMetrics.density
     private val sw: Int get() = ctx.resources.displayMetrics.widthPixels
     private val sh: Int get() = ctx.resources.displayMetrics.heightPixels
-    private val lock = Any()
-    private val refilling = AtomicBoolean(false)
     private val tf: Typeface? = runCatching { Typeface.createFromAsset(ctx.assets, "fonts/ma.ttf") }.getOrNull()
 
     private var tts: TextToSpeech? = null
@@ -69,24 +80,40 @@ class QaPopup(private val ctx: Context) {
     private var pendingSpeak: String? = null
     private var cur: View? = null
     private var anim: ValueAnimator? = null
+    @Volatile private var lastErr = ""
+    private var lastPrefill = 0L
 
     var active = false
         private set
 
+    // session
     private var q: Q? = null
-    private var tries = 2
-    private var showAns = false
     private var hintOn = false
     private var sending = false
-    private var finished = false
+    private var showAns = false
     private var typed = ""
+    private var sendId = 0
     private var lastFb: JSONObject? = null
     private var lastType = ""
     private var lastA = ""
     private var lastOk = false
+    private var lastDk = false
+    private var lesson: JSONObject? = null
+    private var lessonBusy = false
+    private var recorded = false
     private var edit: EditText? = null
     private var fbBox: LinearLayout? = null
     private var sendB: TextView? = null
+    private var bubbleSub: TextView? = null
+    // word selection
+    private var selView: TextView? = null
+    private var selA = -1
+    private var selB = -1
+    private var selText = ""
+    private var selCtx = ""
+    private var xpBox: LinearLayout? = null
+    private var xpSel: TextView? = null
+    private var xpRes: TextView? = null
 
     private fun dp(v: Int) = (v * d).toInt()
 
@@ -96,6 +123,8 @@ class QaPopup(private val ctx: Context) {
     private fun strs(a: JSONArray?): List<String> =
         if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
     private fun qFile() = File(ctx.filesDir, "qa_queue.json")
+    private fun hFile() = File(ctx.filesDir, "qa_hist.json")
+    private fun norm(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
     private fun readQ(): MutableList<Q> {
         val out = ArrayList<Q>()
@@ -113,6 +142,19 @@ class QaPopup(private val ctx: Context) {
         val a = JSONArray()
         l.forEach { a.put(JSONObject().put("q", it.q).put("en", it.en).put("words", JSONArray(it.words))) }
         runCatching { qFile().writeText(a.toString()) }
+    }
+
+    private fun readHist(): MutableList<String> {
+        val out = ArrayList<String>()
+        runCatching { val a = JSONArray(hFile().readText()); for (i in 0 until a.length()) out.add(a.getString(i)) }
+        return out
+    }
+
+    private fun addHist(qs: List<String>) {
+        synchronized(lock) {
+            val l = readHist(); l.addAll(qs)
+            runCatching { hFile().writeText(JSONArray(l.takeLast(80)).toString()) }
+        }
     }
 
     private fun pickWords(n: Int): List<Pair<String, String>> {
@@ -159,10 +201,10 @@ class QaPopup(private val ctx: Context) {
         st to s
     } catch (e: Exception) { -1 to (e.message ?: "") }
 
-    @Volatile private var lastErr = ""
     private fun errMsg(st: Int, tx: String): String =
         if (st == -1) "No internet connection" else runCatching { JSONObject(tx).getJSONObject("error").getString("message") }.getOrDefault("AI error $st")
 
+    // thinking is kept as low as each model allows: minimal -> low -> budget 0 -> default (remembered per model)
     private fun gemini(prompt: String, temp: Double): JSONObject? {
         lastErr = ""
         val c = cfg()
@@ -176,13 +218,19 @@ class QaPopup(private val ctx: Context) {
                 if (n != model && n.contains("flash", true) && !bad.containsMatchIn(n) && models.size < 3) models.add(n)
             }
         }
-        var think = !c.optBoolean("nothink", false)
+        val prefs = ctx.getSharedPreferences("p", 0)
         for (m in models) {
+            val kk = "tk_" + m.hashCode()
             var a = 0
             while (a < 2) {
                 a++
+                val tk = prefs.getInt(kk, 0)
                 val gc = JSONObject().put("responseMimeType", "application/json").put("temperature", temp)
-                if (think) gc.put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+                when (tk) {
+                    0 -> gc.put("thinkingConfig", JSONObject().put("thinkingLevel", "minimal"))
+                    1 -> gc.put("thinkingConfig", JSONObject().put("thinkingLevel", "low"))
+                    2 -> gc.put("thinkingConfig", JSONObject().put("thinkingBudget", 0))
+                }
                 val body = JSONObject()
                     .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
                     .put("generationConfig", gc)
@@ -197,30 +245,37 @@ class QaPopup(private val ctx: Context) {
                     return o
                 }
                 lastErr = errMsg(st, tx)
-                if (st == 400 && think) { think = false; a--; continue }
-                if (st == 429 || st >= 500) { if (a < 2) Thread.sleep(1800); continue }
+                if (st == 400 && tk < 3 && tx.contains("think", true)) { prefs.edit().putInt(kk, tk + 1).apply(); a--; continue }
+                if (st == 429 || st >= 500) { if (a < 2) Thread.sleep(1500); continue }
                 return null
             }
         }
         return null
     }
 
-    private fun genPrompt(ws: List<Pair<String, String>>) = """You are a friendly Romanian tutor for an adult learner (level A2-B1). The learner is studying these words (Romanian = English):
+    private fun genPrompt(ws: List<Pair<String, String>>, recent: List<String>) = """You are a friendly Romanian tutor for an adult learner (level A2-B1). The learner is studying these words (Romanian = English):
 ${ws.joinToString("\n") { "- " + it.first + " = " + it.second.ifBlank { "?" } }}
-Write 5 varied questions in Romanian that need the learner to answer with full sentences. Each question must naturally lead the learner to use 1 to 3 of the words above in the answer. Never give the word as a blank to fill in. Vary the topic, the style (describe, explain, give an opinion, give directions, short role-play, past or future) and the expected answer length (1 to 3 sentences). Keep the Romanian simple and natural.
+Write 6 varied questions in Romanian that need the learner to answer with full sentences. Each question must naturally lead the learner to use 1 to 3 of the words above in the answer. Never give the word as a blank to fill in. Vary the topic, the style (describe, explain, give an opinion, give directions, short role-play, past or future) and the expected answer length (1 to 3 sentences). Keep the Romanian simple and natural.
+${if (recent.isEmpty()) "" else "Do not repeat or closely paraphrase these earlier questions:\n" + recent.joinToString("\n") { "- " + it }}
 Return JSON only: {"questions":[{"q":"question in Romanian","en":"short English meaning of the question","words":["Romanian words from the list that the answer should use"]}]}"""
 
-    private fun evalPrompt(x: Q, a: String) = """You are a patient Romanian teacher for an adult English-speaking learner (level A2-B1). Teach, do not just test.
+    private fun quickPrompt(x: Q, a: String) = """You are a patient Romanian teacher for an adult English-speaking learner (level A2-B1).
 Question (Romanian): ${x.q}
 Words the answer should use: ${x.words.joinToString(", ")}
 Learner's answer: $a
-First decide "type": "good" (answers the question, understandable, no serious errors), "partial" (understandable but with mistakes), "unrelated" (does not answer the question) or "dontknow" (says they do not know, or gives no real answer).
-Be flexible: any correct, natural answer in any style is fine, it does not have to match a model answer. Missing diacritics or a tiny typo is not a mistake.
-Write every explanation in simple English. Return JSON only:
-{"type":"good|partial|unrelated|dontknow","score":0-100 (0-15 for dontknow),"correct":true or false,"qen":"English meaning of the question","corrected":"the learner's answer corrected, keeping their meaning (empty for dontknow or unrelated)","mistakes":[{"wrong":"the exact wrong part","right":"the fixed part","why":"short English explanation of the rule"}],"model":"one good answer in Romanian that uses the target words","model_en":"English translation of the model answer","variations":[{"ro":"a different short way to answer","en":"English"},{"ro":"a different medium or more formal way","en":"English"},{"ro":"a longer way with more detail","en":"English"}],"tip":"one short learning tip about the key word or structure","used":["target words used correctly"],"missed":["target words used wrongly or not used"]}
-For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what the question is asking, and make "model" and "variations" rich so the learner can study them."""
+Decide "type": "good" (answers the question, understandable), "partial" (answers it but with mistakes), "unrelated" (does not answer it) or "dontknow" (says they do not know, or gives no real answer).
+Be generous and flexible: any understandable, relevant answer in any style is acceptable even with small mistakes, so "correct" is true for good and partial. Missing diacritics or a tiny typo is not a mistake. Keep every explanation short and in simple English.
+Return JSON only: {"type":"good|partial|unrelated|dontknow","score":0-100,"correct":true or false,"qen":"English meaning of the question","corrected":"the learner's answer corrected, keeping their meaning (empty for dontknow or unrelated)","mistakes":[{"wrong":"the exact wrong part","right":"the fixed part","why":"short English reason"}],"used":["target words used correctly"],"missed":["target words used wrongly or not used"]}
+At most 3 mistakes."""
 
-    private var lastPrefill = 0L
+    private fun lessonPrompt(x: Q, a: String) = """You are a Romanian teacher for an adult English-speaking learner (level A2-B1).
+Question (Romanian): ${x.q}
+Words the answer should use: ${x.words.joinToString(", ")}
+Learner's answer: $a
+Return JSON only: {"model":"one good answer in Romanian that uses the target words","model_en":"English translation of it","variations":[{"ro":"a different short way to answer","en":"English"},{"ro":"a different medium or more formal way","en":"English"},{"ro":"a longer way with more detail","en":"English"}],"tip":"one short tip in English about the key word or structure"}"""
+
+    private fun explainPrompt(sel: String, sent: String) = """An English-speaking learner (level A2-B1) selected this Romanian text: "$sel" from the sentence: "$sent"
+Return JSON only: {"en":"English translation of the selected text","why":"one to three simple English sentences: why these words are used here (meaning, grammar form, tense or case) and the base form if useful"}"""
 
     private fun refill() {
         if (!refilling.compareAndSet(false, true)) return
@@ -230,19 +285,22 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
                 val ws = pickWords(8)
                 if (ws.isEmpty()) err = "Add some words to a collection first"
                 else {
-                    val j = gemini(genPrompt(ws), 0.8)
+                    val j = gemini(genPrompt(ws, readHist().takeLast(25)), 0.8)
                     val arr = j?.optJSONArray("questions")
                     var added = 0
                     if (arr != null) synchronized(lock) {
                         val l = readQ()
+                        val seen = HashSet<String>()
+                        readHist().forEach { seen.add(norm(it)) }
+                        l.forEach { seen.add(norm(it.q)) }
                         for (i in 0 until arr.length()) {
                             val o = arr.optJSONObject(i) ?: continue
                             val qq = o.optString("q")
-                            if (qq.isNotBlank()) { l.add(Q(qq, o.optString("en"), strs(o.optJSONArray("words")))); added++ }
+                            if (qq.isNotBlank() && seen.add(norm(qq))) { l.add(Q(qq, o.optString("en"), strs(o.optJSONArray("words")))); added++ }
                         }
-                        writeQ(l.takeLast(15))
+                        writeQ(l.takeLast(20))
                     }
-                    if (added == 0) err = if (j == null) lastErr.ifBlank { "No reply from the AI" } else "The AI returned no questions"
+                    if (added == 0) err = if (j == null) lastErr.ifBlank { "No reply from the AI" } else "The AI returned no new questions"
                 }
             } catch (e: Exception) { err = e.message ?: "Unexpected error" }
             ctx.getSharedPreferences("p", 0).edit().putString("qa_err", err).apply()
@@ -252,13 +310,33 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
 
     fun refillNow() = refill()
 
-    fun prefill() {
+    fun prefill(force: Boolean = false) {
         val c = cfg()
-        if (c.optString("pstyle", "qa") != "qa" || c.optString("key").isBlank() || c.optString("model").isBlank()) return
+        if (c.optString("key").isBlank() || c.optString("model").isBlank()) return
+        if (!force && c.optString("pstyle", "qa") != "qa") return
         val now = System.currentTimeMillis()
-        if (now - lastPrefill < 60000) return
+        if (now - lastPrefill < 30000) return
         lastPrefill = now
-        if (synchronized(lock) { readQ().size } < 3) refill()
+        if (synchronized(lock) { readQ().size } < TARGET) refill()
+    }
+
+    // used by the in-app Practice screen: takes up to n ready questions as JSON
+    fun take(n: Int): String {
+        val out = JSONArray()
+        val taken = ArrayList<String>()
+        synchronized(lock) {
+            val l = readQ()
+            var k = 0
+            while (k < n && l.isNotEmpty()) {
+                val x = l.removeAt(0)
+                out.put(JSONObject().put("q", x.q).put("en", x.en).put("words", JSONArray(x.words)))
+                taken.add(x.q); k++
+            }
+            writeQ(l)
+            if (l.size < TARGET) refill()
+        }
+        if (taken.isNotEmpty()) addHist(taken)
+        return out.toString()
     }
 
     private fun record(x: Q, r: JSONObject, a: String, ok: Boolean, t: String, dk: Boolean) {
@@ -271,7 +349,16 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
         }
     }
 
-    // ---------------------------------------------------------------- entry point
+    private fun finalizeRecord() {
+        val qq = q ?: return
+        val r = lastFb ?: return
+        if (recorded) return
+        recorded = true
+        lesson?.let { l -> for (k in listOf("model", "model_en", "variations", "tip")) if (l.has(k)) r.put(k, l.get(k)) }
+        record(qq, r, lastA, lastOk, lastType, lastDk)
+    }
+
+    // ---------------------------------------------------------------- entry points
     // 0 = not Q&A style, 1 = shown, 2 = questions are being prepared (wait), 3 = AI failed (use a flashcard)
     fun tryShow(c: JSONObject): Int {
         if (c.optString("pstyle", "qa") != "qa" || c.optString("key").isBlank() || c.optString("model").isBlank()) return 0
@@ -280,21 +367,24 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
         synchronized(lock) {
             val l = readQ()
             if (l.isNotEmpty()) { item = l.removeAt(0); writeQ(l) }
-            if (l.size < 3) refill()
+            if (l.size < TARGET) refill()
         }
         val first = item
         if (first == null) {
             val err = ctx.getSharedPreferences("p", 0).getString("qa_err", "") ?: ""
             return if (busyBefore || err.isEmpty()) 2 else 3
         }
-        q = first; tries = 2; showAns = false; hintOn = false; sending = false; finished = false
-        typed = ""; lastFb = null; lastType = ""; lastA = ""; lastOk = false
+        addHist(listOf(first.q))
+        q = first; hintOn = false; sending = false; showAns = false; typed = ""; sendId++
+        lastFb = null; lastType = ""; lastA = ""; lastOk = false; lastDk = false
+        lesson = null; lessonBusy = false; recorded = false
         active = true
         showBubble()
         return 1
     }
 
     fun destroy() {
+        finalizeRecord()
         removeCur(); active = false
         try { tts?.shutdown() } catch (_: Exception) {}
     }
@@ -328,14 +418,17 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
         anim?.removeAllListeners(); anim?.cancel(); anim = null
         hideKb()
         cur?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-        cur = null; edit = null; fbBox = null; sendB = null
+        cur = null; edit = null; fbBox = null; sendB = null; bubbleSub = null
+        selView = null; xpBox = null; xpSel = null; xpRes = null
     }
 
-    private fun endSession() { removeCur(); active = false; q = null }
+    private fun endSession() { finalizeRecord(); removeCur(); active = false; q = null }
 
     private fun hideKb() {
         try { ctx.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(edit?.windowToken, 0) } catch (_: Exception) {}
     }
+
+    private fun subText() = if (sending) "Checking your answer…" else if (lastFb != null) "Result ready · tap to open" else "Tap to answer"
 
     private fun slide(v: View, lp: WindowManager.LayoutParams, from: Int, to: Int, ms: Long, ip: TimeInterpolator, end: () -> Unit = {}) {
         anim?.removeAllListeners(); anim?.cancel()
@@ -365,11 +458,13 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
         val t = tv(qq.q, 16f, INK, true)
         t.maxLines = 2; t.ellipsize = TextUtils.TruncateAt.END
         t.maxWidth = (sw * 0.75).toInt() - dp(52 + 10 + 40)
+        val sub = tv(subText(), 12f, MUTED)
+        bubbleSub = sub
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
             background = bg(Color.WHITE, 26, 1, 0xFFE3E0F5.toInt())
-            addView(t); addView(tv("Tap to answer", 12f, MUTED))
+            addView(t); addView(sub)
         }
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -409,7 +504,7 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
         removeCur()
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val head = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val chip = tv("Question", 12f, VIOLET, true).apply { setPadding(dp(12), dp(5), dp(12), dp(5)); background = bg(0xFFEDE9FF.toInt(), 14) }
+        val chip = tv("Answer in Romanian", 12f, VIOLET, true).apply { setPadding(dp(12), dp(5), dp(12), dp(5)); background = bg(0xFFEDE9FF.toInt(), 14) }
         val spacer = View(ctx).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
         val ed = EditText(ctx).apply {
             hint = "Scrie răspunsul în română…"; textSize = 16f
@@ -444,7 +539,7 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
         row.addView(listen); row.addView(idk)
         col.addView(row)
         ed.layoutParams = lpm(12); col.addView(ed)
-        val sb = btn("Send answer", FILL, Color.WHITE) { send(false) }
+        val sb = btn(if (sending) "Checking…" else "Send answer", FILL, Color.WHITE) { send(false) }
         sb.layoutParams = lpm(12); sendB = sb; col.addView(sb)
         val fb = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; layoutParams = lpm(4) }
         fbBox = fb; col.addView(fb)
@@ -470,7 +565,7 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
         panel.animate().alpha(1f).translationY(0f).setDuration(260).start()
         if (lastFb != null) renderFb()
         h.postDelayed({
-            if (cur === panel && !finished) {
+            if (cur === panel && lastFb == null) {
                 ed.requestFocus()
                 try { ctx.getSystemService(InputMethodManager::class.java).showSoftInput(ed, InputMethodManager.SHOW_IMPLICIT) } catch (_: Exception) {}
             }
@@ -478,6 +573,7 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
     }
 
     private fun close() {
+        finalizeRecord()
         val v = cur
         hideKb()
         if (v == null) { endSession(); return }
@@ -492,76 +588,176 @@ For "dontknow" and "unrelated" keep "mistakes" empty, use "tip" to explain what 
         if (sending) return
         sending = true
         typed = edit?.text?.toString() ?: ""
+        lastFb = null; lesson = null; lessonBusy = true; recorded = false; showAns = false
+        fbBox?.removeAllViews()
         sendB?.text = "Checking…"
+        bubbleSub?.text = subText()
         hideKb()
+        val my = ++sendId
+        // the quick verdict and the lesson are requested at the same time
         Thread {
-            val r = gemini(evalPrompt(qq, a), 0.3)
-            h.post { sending = false; onResult(qq, r, a, dk) }
+            val r = gemini(quickPrompt(qq, a), 0.3)
+            h.post { if (my == sendId) { sending = false; onResult(qq, r, a, dk) } }
+        }.start()
+        Thread {
+            val l = gemini(lessonPrompt(qq, a), 0.6)
+            h.post { if (my == sendId) { lessonBusy = false; lesson = l; onLesson() } }
         }.start()
     }
 
     private fun onResult(qq: Q, r: JSONObject?, a: String, dk: Boolean) {
         if (q !== qq || !active) return
         sendB?.text = "Send answer"
-        if (r == null) { toast("Couldn't check your answer. Check your internet and try again."); return }
+        if (r == null) {
+            bubbleSub?.text = subText()
+            toast("Couldn't check your answer. Check your internet and try again.")
+            return
+        }
         val score = r.optInt("score", 0).coerceIn(0, 100)
         r.put("score", score)
         val t = if (dk) "dontknow" else r.optString("type")
-        val ok = !dk && r.optBoolean("correct") && score >= 60 && t != "unrelated" && t != "dontknow"
-        if (t != "dontknow") tries--
-        val last = ok || t == "dontknow" || tries <= 0
-        lastFb = r; lastType = t; lastA = if (dk) "" else a; lastOk = ok; finished = last
-        if (last) record(qq, r, a, ok, t, dk)
+        val ok = !dk && t != "unrelated" && t != "dontknow" && (r.optBoolean("correct") || score >= 55)
+        lastFb = r; lastType = t; lastA = if (dk) "" else a; lastOk = ok; lastDk = dk
+        bubbleSub?.text = subText()
         renderFb()
+    }
+
+    private fun onLesson() { if (lastFb != null) renderFb() }
+
+    private fun retry() {
+        sendId++
+        lastFb = null; lesson = null; lessonBusy = false; showAns = false; recorded = false
+        fbBox?.removeAllViews()
+        edit?.requestFocus()
     }
 
     private fun renderFb() {
         val box = fbBox ?: return
         box.removeAllViews()
+        selView = null; selA = -1; selB = -1
         val r = lastFb ?: return
-        val dk = lastType == "dontknow"
-        val show = showAns || lastOk || finished || lastType == "unrelated" || dk
+        val dk = lastDk
         fun add(v: View, top: Int = 12) { v.layoutParams = lpm(top); box.addView(v) }
+        // explain card (moved under whatever text is tapped)
+        val xs = tv("", 15f, INK, true)
+        val xr = tv("", 14f); xr.visibility = View.GONE
+        val xb = btn("Translate & explain", FILL, Color.WHITE) { explain() }
+        xb.setPadding(dp(14), dp(10), dp(14), dp(10))
+        val xp = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; visibility = View.GONE
+            setPadding(dp(14), dp(12), dp(14), dp(12)); background = bg(0xFFFFF4CC.toInt(), 18)
+        }
+        xp.addView(xs); xb.layoutParams = lpm(8); xp.addView(xb); xr.layoutParams = lpm(8); xp.addView(xr)
+        xpBox = xp; xpSel = xs; xpRes = xr
         val title = when {
             dk -> "No problem, let's learn it"
-            lastOk -> "Corect! ${r.optInt("score")}/100"
             lastType == "unrelated" -> "That doesn't answer the question"
+            lastOk && lastType == "good" -> "Corect! ${r.optInt("score")}/100"
+            lastOk -> "Good answer! ${r.optInt("score")}/100 · a few things to polish"
             else -> "Not quite · ${r.optInt("score")}/100"
         }
         add(tv(title, 17f, if (lastOk) GREEN else if (dk) VIOLET else CORAL, true), 14)
         r.optString("qen").takeIf { it.isNotBlank() }?.let { add(tv("Question: $it", 13f, MUTED)) }
         if (lastA.isNotBlank()) add(tv("You said: $lastA", 14f))
         val cor = r.optString("corrected")
-        if (cor.isNotBlank() && !dk && lastType != "unrelated") add(tv("Better: $cor", 15f, INK, true))
+        if (cor.isNotBlank() && !dk && lastType != "unrelated") add(selectable("Better: $cor", 15f, true))
         r.optJSONArray("mistakes")?.let { m ->
-            for (i in 0 until minOf(m.length(), 4)) {
+            for (i in 0 until minOf(m.length(), 3)) {
                 val x = m.optJSONObject(i) ?: continue
                 if (x.optString("wrong").isBlank()) continue
                 add(tv(x.optString("wrong") + "  →  " + x.optString("right") + "\n" + x.optString("why"), 13f))
             }
         }
-        r.optString("tip").takeIf { it.isNotBlank() }?.let { add(tv("Tip: $it", 13f, 0xFF8A6A00.toInt())) }
+        val show = showAns || !lastOk
+        val l = lesson
         if (show) {
-            val mo = r.optString("model")
-            if (mo.isNotBlank()) {
-                add(tv("Say it like this", 12f, MUTED, true), 16)
-                add(tv(mo, 16f, INK, true), 4)
-                add(tv(r.optString("model_en"), 13f, MUTED), 2)
-            }
-            r.optJSONArray("variations")?.let { v ->
-                if (v.length() > 0) add(tv("Other ways to answer", 12f, MUTED, true), 16)
-                for (i in 0 until v.length()) {
-                    val x = v.optJSONObject(i) ?: continue
-                    add(tv(x.optString("ro"), 15f, INK, true), 8)
-                    add(tv(x.optString("en"), 13f, MUTED), 2)
+            if (l != null) {
+                l.optString("tip").takeIf { it.isNotBlank() }?.let { add(tv("Tip: $it", 13f, 0xFF8A6A00.toInt())) }
+                val mo = l.optString("model")
+                if (mo.isNotBlank()) {
+                    add(tv("Say it like this", 12f, MUTED, true), 16)
+                    add(selectable(mo, 16f, true), 4)
+                    add(tv(l.optString("model_en"), 13f, MUTED), 2)
+                    add(tv("Tap a word, or two words for a block, to see its meaning.", 11f, MUTED), 6)
                 }
-            }
-        } else add(btn("Show me how to answer", 0xFFF4F2FF.toInt(), VIOLET) { showAns = true; renderFb() }, 14)
-        if (finished) {
-            sendB?.visibility = View.GONE
-            edit?.isEnabled = false
-            add(btn("Done", FILL, Color.WHITE) { close() }, 18)
+                l.optJSONArray("variations")?.let { v ->
+                    if (v.length() > 0) add(tv("Other ways to answer", 12f, MUTED, true), 16)
+                    for (i in 0 until v.length()) {
+                        val x = v.optJSONObject(i) ?: continue
+                        add(selectable(x.optString("ro"), 15f, true), 8)
+                        add(tv(x.optString("en"), 13f, MUTED), 2)
+                    }
+                }
+            } else if (lessonBusy) add(tv("Preparing the model answer…", 13f, MUTED), 14)
+            else add(tv("Couldn't load the model answer right now.", 13f, MUTED), 14)
+        } else add(btn("More ways to answer", 0xFFF4F2FF.toInt(), VIOLET) { showAns = true; renderFb() }, 14)
+        val btns = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        if (!lastOk) {
+            val tb = btn("Try again", 0xFFF4F2FF.toInt(), VIOLET) { retry() }
+            tb.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) }
+            btns.addView(tb)
         }
+        val db = btn("Done", FILL, Color.WHITE) { close() }
+        db.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        btns.addView(db)
+        add(btns, 18)
+    }
+
+    // ---------------------------------------------------------------- tap a word / block to translate
+    private fun selectable(text: String, size: Float, bold: Boolean): TextView {
+        val t = tv(text, size, INK, bold)
+        val ranges = Regex("\\S+").findAll(text).map { it.range }.toList()
+        val sp = SpannableString(text)
+        ranges.forEachIndexed { i, r ->
+            sp.setSpan(object : ClickableSpan() {
+                override fun onClick(w: View) { onWord(t, text, ranges, i) }
+                override fun updateDrawState(ds: TextPaint) { ds.isUnderlineText = false }
+            }, r.first, r.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        t.setText(sp, TextView.BufferType.SPANNABLE)
+        t.movementMethod = LinkMovementMethod.getInstance()
+        t.highlightColor = Color.TRANSPARENT
+        return t
+    }
+
+    private fun clearSel() {
+        selView?.let { v -> (v.text as? Spannable)?.let { s -> s.getSpans(0, s.length, BackgroundColorSpan::class.java).forEach { s.removeSpan(it) } } }
+        selView = null; selA = -1; selB = -1
+    }
+
+    private fun onWord(t: TextView, text: String, rs: List<IntRange>, i: Int) {
+        val sp = t.text as? Spannable ?: return
+        if (selView !== t || selA < 0) { clearSel(); selA = i; selB = i }
+        else if (selA == selB && i != selA) { val lo = minOf(selA, i); val hi = maxOf(selA, i); selA = lo; selB = hi }
+        else { clearSel(); selA = i; selB = i }
+        selView = t
+        sp.getSpans(0, sp.length, BackgroundColorSpan::class.java).forEach { sp.removeSpan(it) }
+        sp.setSpan(BackgroundColorSpan(0xFFFFE08A.toInt()), rs[selA].first, rs[selB].last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        selText = text.substring(rs[selA].first, rs[selB].last + 1).trim { !it.isLetterOrDigit() }
+        selCtx = text.removePrefix("Better: ")
+        val xp = xpBox ?: return
+        val parent = t.parent as? ViewGroup ?: return
+        (xp.parent as? ViewGroup)?.removeView(xp)
+        xp.layoutParams = lpm(8)
+        parent.addView(xp, parent.indexOfChild(t) + 1)
+        xpSel?.text = "“$selText”"
+        xpRes?.visibility = View.GONE
+        xp.visibility = View.VISIBLE
+    }
+
+    private fun explain() {
+        val s = selText; val c = selCtx
+        if (s.isBlank()) return
+        xpRes?.visibility = View.VISIBLE
+        xpRes?.text = "Looking it up…"
+        Thread {
+            val r = gemini(explainPrompt(s, c), 0.2)
+            h.post {
+                if (selText == s) xpRes?.text =
+                    if (r == null) "Couldn't look this up. Check your internet and try again."
+                    else r.optString("en") + "\n\n" + r.optString("why")
+            }
+        }.start()
     }
 
     // ---------------------------------------------------------------- voice out

@@ -92,6 +92,7 @@ class OverlayService : Service() {
 
     private fun tick() {
         val c = cfg()
+        qa.prefill()
         val everyMs = c.optInt("every", 15).coerceAtLeast(1) * 60000L
         val prefs = getSharedPreferences("p", 0)
         val now = System.currentTimeMillis()
