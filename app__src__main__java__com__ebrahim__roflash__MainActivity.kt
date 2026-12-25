@@ -65,10 +65,13 @@ class MainActivity : Activity() {
         wv = WebView(this); wv.setBackgroundColor(android.graphics.Color.parseColor("#2547E8")); setContentView(wv)
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true
+        wv.settings.textZoom = 100           // keep the designed sizes, whatever the phone font size is
+        wv.settings.useWideViewPort = true
+        wv.settings.loadWithOverviewMode = true
         wv.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(w: WebView?, c: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
                 cb?.onReceiveValue(null); cb = c
-                val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }
+                val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = if (p?.acceptTypes?.any { it.contains("text") } == true) "text/plain" else "image/*" }
                 startActivityForResult(i, 7)
                 return true
             }
