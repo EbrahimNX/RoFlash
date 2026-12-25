@@ -233,6 +233,28 @@ body.booting #a,body.booting #nv,body.booting #fb{visibility:hidden}
 .wc.f .front>*{visibility:hidden}
 @keyframes drop1w{0%{transform:none}14%{transform:translateY(-4%) scale(1.04,.95)}55%{transform:translateY(87%) rotate(-10deg) scale(.96,1.04)}70%{transform:translateY(75%) rotate(-2deg)}84%{transform:translateY(83%) rotate(-8deg)}93%{transform:translateY(79%) rotate(-5deg)}100%{transform:translateY(80%) rotate(-6deg)}}
 @keyframes drop0w{from{transform:translateY(80%) rotate(-6deg)}to{transform:none}}
+/* v5 learn */
+.chd{display:flex;align-items:center;gap:10px;margin-bottom:18px}.chd h2{font-size:20px;font-weight:800}.chd b{display:block;font-size:16px}.chd small{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--mu)}.chd small i{width:8px;height:8px;border-radius:50%;background:var(--mi);animation:pls 1.8s infinite}.chd .mini{padding:9px 11px}
+.ava{width:48px;height:48px;border-radius:50%;background:var(--cot);display:grid;place-items:center;flex:none;overflow:hidden}
+.thread{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
+.msg{background:#fff;border-radius:22px 22px 22px 6px;padding:13px 16px;font-size:14px;line-height:1.55;font-weight:600;box-shadow:0 6px 14px rgba(27,24,64,.08);min-width:0;word-break:break-word}
+.msg.me{align-self:flex-end;max-width:82%;background:var(--co);color:#fff;border-radius:22px 22px 6px 22px;white-space:pre-wrap}
+.bot{display:flex;gap:8px;align-items:flex-start;animation:up .4s var(--ez)}.bot .msg{flex:1}.ba{flex:none;width:34px}
+mark{background:var(--sut);color:inherit;border-radius:6px;padding:0 4px;font-weight:800}
+.exs{display:flex;flex-direction:column;gap:8px;margin-top:10px}.exa{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;border:0;border-radius:16px;padding:10px 12px;background:var(--cot);--ac:#fff}.exa.c1{background:var(--flt)}.exa b{font-size:13.5px;color:var(--co)}.exa.c1 b{color:var(--fld)}.exa small{grid-column:1/-1;font-size:11.5px;font-weight:600;color:var(--mu)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{border:0;border-radius:999px;background:var(--cr);font-weight:800;font-size:12px;padding:8px 13px}.chips .sv{background:var(--mit)}
+.dots3{display:flex;gap:6px;background:#fff;border-radius:18px;padding:14px 18px}.dots3 i{width:7px;height:7px;border-radius:50%;background:var(--mu);animation:dot 1.2s infinite}.dots3 i:nth-child(2){animation-delay:.2s}.dots3 i:nth-child(3){animation-delay:.4s}
+.retry{align-self:center}
+.hello{text-align:center;padding-top:16px}.hello h2{font-size:19px}.hello p{font-size:13px;font-weight:600;margin:8px 10px 18px}
+.sugg{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--ln);box-shadow:0 4px 0 var(--ln);border-radius:20px;padding:12px 16px;margin-bottom:12px;font-size:13px;font-weight:700}
+.comp{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px;background:#fff;border:2px solid var(--ln);box-shadow:0 5px 0 var(--ln);border-radius:32px;padding:7px 7px 7px 18px;z-index:6}
+.comp textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:0;font-size:15px;line-height:22px;padding:12px 0;max-height:110px;color:var(--ink)}
+.vm,.snd{width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;flex:none}.vm{background:var(--flt);color:var(--fld)}.vm.rec{background:var(--rd);color:#fff;animation:pls 1.1s ease-in-out infinite}.snd{background:var(--co);color:#fff}.snd:disabled{opacity:.5}.vm .sp{width:22px;height:22px;border-width:3px}
+.askbox{padding:16px}.askbox textarea{width:100%;border:0;outline:0;resize:none;background:0;min-height:74px;font-size:15px;font-weight:600;line-height:1.5;color:var(--ink)}.askbox .row{gap:8px}.lvl{border:0;border-radius:999px;background:var(--cot);color:var(--co);font-weight:800;font-size:12px;padding:9px 13px}
+.qk{display:flex;gap:8px;overflow-x:auto;margin:-4px -18px 16px;padding:0 18px 4px;scrollbar-width:none}.qk button{flex:none;border:2px solid var(--ln);background:#fff;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700}
+.ans h4{margin:14px 0 6px}.ans p{margin:0;font-size:13px;line-height:1.6;font-weight:600}.ans .short{background:var(--sut);border-radius:16px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.5}.ans .short mark{background:#fff}.acts2{margin-top:18px}.acts2 .btn:first-child{flex:1}
+.shim{height:5px;border-radius:3px;margin-top:14px;background:linear-gradient(90deg,var(--cot) 0,var(--co) 50%,var(--cot) 100%);background-size:240px 5px;animation:shim 1.4s linear infinite}@keyframes shim{from{background-position:-240px 0}to{background-position:240px 0}}
+.note2{border:2px solid var(--ln);border-radius:22px;padding:14px;margin-bottom:12px}.note2 b{font-size:14px}.note2 p{font-size:13px;line-height:1.55;margin:8px 0;font-weight:600}.note2 .mini{margin-top:10px}
 </style>
 <script>if(screen.width<420)document.querySelector("meta[name=viewport]").content="width=420"</script>
 </head><body class=booting>
@@ -299,8 +321,8 @@ t.innerHTML=`<span class=av style="background:${v[1]}">${flam(v[2],40)}</span><d
 t.className=k;void t.offsetWidth;t.classList.add('sh');clearTimeout(toast.t);toast.t=setTimeout(hideToast,act?5500:ms)}
 function hideToast(){$('ts').classList.remove('sh')}
 function anim(m){const a=$('a');a.classList.remove('pf','pb','pu','an');void a.offsetWidth;a.classList.add(m,'an');clearTimeout(anim.t);anim.t=setTimeout(()=>a.classList.remove('an'),1200)}
-function back(){if(M){closeM();return true}if(Q&&!cur&&!ED&&!X&&!QA&&!MV&&T==0){Q='';render();return true}if(ED){edClose();return true}if(QA){qaExit();render('pb');return true}if(MV){MV=0;render('pb');return true}if(X)endX();else if(cur)cur=null;else if(T!=0)T=0;else return false;render('pb');return true}
-function tab(i){const m=i>T?'pf':'pb';T=i;cur=null;MV=0;ED=null;render(m)}
+function back(){if(M){closeM();return true}if(Q&&!cur&&!ED&&!X&&!QA&&!MV&&T==0){Q='';render();return true}if(ED){edClose();return true}if(L){closeL();return true}if(QA){qaExit();render('pb');return true}if(MV){MV=0;render('pb');return true}if(X)endX();else if(cur)cur=null;else if(T!=0)T=0;else return false;render('pb');return true}
+function tab(i){const m=i>T?'pf':'pb';T=i;cur=null;MV=0;ED=null;micOff();L=null;render(m)}
 /* ---------- page transitions: old page slides away while the new one slides in ---------- */
 function render(m){const a=$('a');
 if(!m||m=='pu'||document.body.classList.contains('booting')||!a.animate){doRender(m);return}
@@ -312,11 +334,12 @@ a.after(g);doRender();scrollTo(0,0);
 const o={duration:380,easing:'cubic-bezier(.32,.72,0,1)'};
 g.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:0,transform:`translate3d(${-22*d}%,0,0)`}],{...o,fill:'forwards'}).onfinish=()=>g.remove();
 a.animate([{opacity:0,transform:`translate3d(${28*d}%,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],o)}
-function doRender(m){document.body.classList.toggle('ex',!!(X||QA));document.body.classList.toggle('full',!!ED);$('xp').className='';WS=null;
-$('a').innerHTML=ED?edHTML():X?exHTML():QA?qaHTML():MV?mistHTML():cur?colHTML():[listHTML,learnHTML,exTab,setHTML][T]();
+function doRender(m){document.body.classList.toggle('ex',!!(X||QA));document.body.classList.toggle('full',!!(ED||L));$('xp').className='';WS=null;
+$('a').innerHTML=ED?edHTML():X?exHTML():QA?qaHTML():MV?mistHTML():L?(L=='chat'?chatHTML():askHTML()):cur?colHTML():[listHTML,learnHTML,exTab,setHTML][T]();
 const n=S.cols.filter(c=>!c.ex).reduce((a,c)=>a+c.cards.length,0);
 
 $('ind').style.transform=`translateX(${T*50}%)`;document.querySelectorAll('#nv button').forEach((b,i)=>b.classList.toggle('on',i==T));
+if(L=='chat'){const c=$('ci');if(c)grow(c);scrollTo(0,document.body.scrollHeight)}
 if(m)anim(m)}
 $('nv').innerHTML='<i class=ind id=ind></i>'+['Home','Learn','Practice','Preferences'].map((l,i)=>`<button aria-label="${l}" onclick="tab(${i})">${[I.home,I.learn,I.target,I.sliders][i]}<span>${l}</span>${i==1?'<i class=spk></i>':''}</button>`).join('');
 function pin(id){const c=col(id);c.pin=!c.pin;save();render()}
@@ -376,7 +399,7 @@ c.cards.map((k,i)=>{const bg=k.color&&k.color.toUpperCase()!='#FFFFFF'?k.color:'
 function say(id){try{Android.speak(findCard(id).ro)}catch(x){toast('Voice is not available here')}}
 
 let ED=null;
-function openM(o){if(o.t=='apps'||o.t=='pick'||o.t=='last'){if(o.t=='pick'&&!o.k)o.k='ex';M=o;renderM(1);return}
+function openM(o){if(o.t=='apps'||o.t=='pick'||o.t=='last'||o.t=='saved'){if(o.t=='pick'&&!o.k)o.k='ex';M=o;renderM(1);return}
 const isC=o.t=='col',k=(isC?col(o.id):findCard(o.id))||{};
 ED={t:o.t,id:o.id,v1:(isC?k.name:k.ro)||'',v2:k.en||'',color:k.color||'#FFFFFF',pin:!!k.pin,img:k.img||'',pic:k.pic||'',added:0};
 if(isC){const l=o.id?look(k):{i:DEF[S.cols.length%DEF.length],t:S.cols.length%TH.length};ED.icon=l.i;ED.theme=l.t}
@@ -417,12 +440,13 @@ function exp(id){const cs=id?[col(id)]:S.cols;if(!cs.length)return toast('Nothin
 const t=cs.map(c=>`${c.name}\n${'='.repeat(c.name.length)}\n`+(c.cards.map(k=>`${k.ro} - ${k.en}`).join('\n')||'(no cards)')).join('\n\n')+'\n';
 const n=(id?cs[0].name:'Romingo collections').replace(/[\\/:*?"<>|]/g,'').trim()||'collection';
 try{Android.exportTxt(n+'.txt',t)}catch(x){toast('Export is not available')}}
-function closeM(){const a=M&&M.t!='last';M=null;renderM();if(a)render()}
+function closeM(){const a=M&&M.t!='last'&&M.t!='saved';M=null;renderM();if(a)render()}
 function renderM(first){const d=$('md');
 if(!M){const m=d.firstChild;if(m){m.classList.add('cl');setTimeout(()=>{if(!M)d.innerHTML=''},240)}return}
 if(first||!d.firstChild||d.firstChild.classList.contains('cl'))d.innerHTML=`<div class=modal onclick="if(event.target==this)closeM()"><div class=sheet${M.t=='apps'?' style="height:80vh"':''}>${modalInner()}</div></div>`;
 else d.querySelector('.sheet').innerHTML=modalInner()}
 function modalInner(){if(M.t=='apps')return appsInner();
+if(M.t=='saved')return savedHTML();
 if(M.t=='last')return lastHTML()+'<button class="btn p big" onclick="closeM()">Close</button>';
 return pickHTML()}
 function openApps(){try{APPS=JSON.parse(Android.apps())}catch(x){APPS=[]}openM({t:'apps',init:1,q:''})}
@@ -483,13 +507,83 @@ mode(4,'var(--flt)','#fff',ART[4][1],'Written Q&amp;A','Answer questions in Roma
 mode(5,'var(--mit)','#fff','<path d="M12 36a20 20 0 0 1 40 0" stroke="#1B1840" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="6" y="34" width="11" height="19" rx="5.5" fill="#1B1840"/><rect x="47" y="34" width="11" height="19" rx="5.5" fill="#1B1840"/><path d="M52 52c0 8-10 8-18 8" stroke="#1B1840" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="33" cy="60" r="3.5" fill="#FFD23F"/>','Voice Q&amp;A','Listen, speak your answer, get a speaking score','startQA(undefined,1)','<span class=live>LIVE</span>')+
 `<div class="sec u nb" style="--i:6"><div class=rw><b style="font-size:16px">Mistakes notebook</b><span class=chip style="background:var(--flt);margin:0;color:#8A1A44">${mc} to review</span></div><p class=m>Fix them once, keep them forever.</p><button class="btn p" onclick="MV=1;render('pf')">Open notebook</button></div>`+
 `<div class="row pl u" style="--i:7"><button class=btn onclick="openM({t:'pick'})">Choose words</button><button class=btn onclick="openM({t:'last'})">Last results</button></div>`}
+/* ---------- Learn: chat and ask a question ---------- */
+let L=null,CH={draft:'',busy:0,fail:0},AK={q:'',busy:0,a:null,asked:''},VC={rec:0,busy:0,for:'',want:''};
+const LV=['A1','A2','B1','B2'],level=()=>S.cfg.level||'A2';
+const aiReady=()=>{if(S.cfg.key&&S.cfg.model)return true;toast('Set up the AI in Preferences first',3500);return false};
+const txt=v=>typeof v=='string'?v.trim():'';
+const pairs=a=>(Array.isArray(a)?a:[]).filter(x=>x&&txt(x.ro)).slice(0,4).map(x=>({ro:txt(x.ro),en:txt(x.en)}));
+const rich=s=>e(s).replace(/\*\*([^*\n]+)\*\*/g,'<mark>$1</mark>').replace(/\n+/g,'<br>');
+const bare=s=>String(s||'').replace(/\*\*/g,'');
+function myWords(){const w=S.cols.flatMap(c=>c.cards).map(k=>k.ro);return w.length?`\nWords the learner is studying (use them when they fit naturally): ${shuffle(w).slice(0,20).join(', ')}`:''}
+const persona=()=>`You are Romingo, a warm and precise Romanian tutor. The learner speaks English and Arabic and is at level ${level()} in Romanian. Explain in simple English suited to ${level()}. Write correct Romanian with diacritics (ă â î ș ț). Be accurate: if you are not sure about something, say so.${myWords()}`;
+function openL(k){L=k;CH.fail=0;render('pf')}
+function closeL(){micOff();L=null;render('pb')}
+
+/* voice typing: record, let the AI write down what was said, put it in the box for checking */
+function micOff(){if(VC.rec){VC.rec=0;try{Android.micCancel()}catch(x){}}clearTimeout(VC.t)}
+function vmic(k){if(VC.busy)return;if(VC.rec)return vstop();if(!aiReady())return;let r='';try{r=Android.micStart()}catch(x){return toast('Voice is not available here')}
+if(r=='perm'){VC.want=k;return}if(r!='ok')return toast('Could not start the microphone',4000);
+try{Android.stopSpeak()}catch(x){}VC.rec=1;VC.for=k;VC.t=setTimeout(vstop,60000);render()}
+async function vstop(){if(!VC.rec)return;VC.rec=0;clearTimeout(VC.t);const k=VC.for;let b='';try{b=Android.micStop()}catch(x){}
+if(!b){render();return toast("I couldn't hear anything. Try again closer to the microphone.",3800)}
+VC.busy=1;render();
+try{const j=await gen('Write down exactly what is said in this recording. The speaker may mix English and Romanian; keep each in its own language, with Romanian diacritics. If there is no speech, use an empty string. Return JSON only: {"text":"..."}',.1,{mime:'audio/aac',data:b});
+const t=txt(j.text);if(!t)toast("I couldn't hear any words. Please try again.",3500);else if(k=='chat')CH.draft=(CH.draft+' '+t).trim();else AK.q=(AK.q+' '+t).trim()}catch(er){toast(er.message,4500)}
+VC.busy=0;if(L)render()}
+const micBtn=k=>`<button class="vm ${VC.rec?'rec':''}" aria-label="${VC.rec?'Stop recording':'Speak'}" onclick="vmic('${k}')" ${VC.busy?'disabled':''}>${VC.busy?'<span class=sp></span>':ic(VC.rec?'<rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/>':'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',22)}</button>`;
+
+/* saved notes */
+function keep(n){S.saved=S.saved||[];if(S.saved.some(x=>x.title==n.title&&x.body==n.body))return toast('Saved already');S.saved=[n,...S.saved].slice(0,100);save();toast('Saved to your notes')}
+function savedHTML(){const l=S.saved||[];return`<div class=grab></div><h2 style="margin-bottom:14px">Saved notes</h2>`+(l.length?l.map((n,i)=>`<div class=note2><b>${e(n.title)}</b><p>${rich(n.body)}</p>${exHTMLi(n.ex)}<button class=mini onclick="S.saved.splice(${i},1);save();renderM()">Remove</button></div>`).join(''):'<p class=m>Nothing saved yet. Tap Save under an answer.</p>')+'<button class="btn p big" onclick="closeM()">Close</button>'}
+let SAY=[];
+const sayId=t=>{const i=SAY.indexOf(t);return i<0?SAY.push(t)-1:i};
+function sayIt(i){try{Android.speak(SAY[i])}catch(x){toast('Voice is not available here')}}
+function exHTMLi(a){return a&&a.length?`<div class=exs>${a.map((x,i)=>`<button class="exa c${i%2}" onclick="sayIt(${sayId(x.ro)})"><b>${e(x.ro)}</b>${I.speak}<small>${e(x.en)}</small></button>`).join('')}</div>`:''}
+
+/* chat */
+function chatHTML(){const h=S.chat||[],last=h[h.length-1];
+let body=h.map((m,i)=>m.me?`<div class="msg me">${e(m.t)}</div>`:`<div class=bot><span class=ba>${flam('idle',34)}</span><div class=msg><div>${rich(m.t)}</div>${exHTMLi(m.ex)}${i==h.length-1&&!CH.busy?`<div class=chips><button onclick="chatSend('Give me more examples')">More examples</button><button onclick="chatSend('Quiz me on this')">Quiz me</button><button class=sv onclick="chatKeep(${i})">Save</button></div>`:''}</div></div>`).join('');
+if(!h.length)body=`<div class=hello><div class=fl>${flam('talk',140)}</div><h2>Salut! Ask me anything</h2><p class=m>Grammar, words, how to say something. You can also practise writing in Romanian.</p>${["What's the difference between a ști and a cunoaște?",'How do I welcome my group in Romanian?','Quiz me on my words'].map(q=>`<button class=sugg onclick="chatSend(this.textContent)">${e(q)}</button>`).join('')}</div>`;
+if(CH.busy)body+=`<div class=bot><span class=ba>${flam('think',34)}</span><div class=dots3><i></i><i></i><i></i></div></div>`;
+else if(last&&last.me)body+=`<button class="btn retry" onclick="chatRun()">Try again</button>`;
+return`<div class=chd><button class=ib aria-label="Back" onclick="closeL()">${I.back}</button><span class=ava>${flam('idle',40)}</span><div style="flex:1"><b>Romingo</b><small><i></i>Romanian tutor</small></div>${h.length?`<button class=mini onclick="chatNew(this)">New</button>`:''}<button class=mini onclick="openM({t:'saved'})">Saved</button></div><div class=thread>${body}</div>
+<div class=comp><textarea id=ci rows=1 aria-label="Message" placeholder="${VC.rec?'Listening… tap stop':VC.busy?'Writing it down…':'Write a message'}" oninput="CH.draft=this.value;grow(this)">${e(CH.draft)}</textarea>${micBtn('chat')}<button class=snd aria-label="Send" onclick="chatSend()" ${CH.busy?'disabled':''}>${I.arrow}</button></div>`}
+function grow(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,110)+'px'}
+function chatSend(q){if(CH.busy||VC.rec||VC.busy)return;const t=(q||CH.draft).trim();if(!t||!aiReady())return;if(!q)CH.draft='';S.chat=[...(S.chat||[]),{me:1,t}].slice(-40);save();chatRun()}
+async function chatRun(){if(CH.busy||!aiReady())return;CH.busy=1;if(L=='chat')render();const h=S.chat;
+try{const j=await gen(`${persona()}
+This is a chat. Conversation so far:
+${h.slice(-12).map(m=>(m.me?'Learner: ':'Romingo: ')+bare(m.t)+(m.ex&&m.ex.length?' Examples: '+m.ex.map(x=>x.ro).join(' | '):'')).join('\n')}
+Reply to the learner's last message. Keep it short (under 90 words). Wrap key Romanian words in **double asterisks**. If they wrote Romanian, correct their mistakes kindly and briefly first. If they ask for a quiz, ask ONE question, wait for their answer, then check it.
+Return JSON only: {"reply":"your message","examples":[{"ro":"Romanian sentence","en":"English"}]} with 0 to 2 examples (none while quizzing).`,.6);
+const t=txt(j.reply);if(!t)throw new Error('The AI reply was empty, please try again');
+if(S.chat===h){h.push({me:0,t,ex:pairs(j.examples)});save()}}catch(er){toast(er.message,4500)}
+CH.busy=0;if(L=='chat')render()}
+function chatKeep(i){const h=S.chat,m=h[i],q=[...h.slice(0,i)].reverse().find(x=>x.me);keep({title:q?q.t:'From chat',body:m.t,ex:m.ex})}
+function chatNew(b){if(CH.busy)return;if(b.textContent!='Clear?'){b.textContent='Clear?';setTimeout(()=>b.textContent='New',3000);return}S.chat=[];save();render()}
+
+/* ask a question */
+function askHTML(){const a=AK.a;
+return`<div class=chd><button class=ib aria-label="Back" onclick="closeL()">${I.back}</button><h2 style="flex:1">Ask a question</h2><button class=mini onclick="openM({t:'saved'})">Saved</button></div>
+<div class="sec askbox"><textarea id=ak aria-label="Your question" placeholder="${VC.rec?'Listening… tap stop':VC.busy?'Writing it down…':'e.g. Why do we say „mă duc” and not just „duc”?'}" oninput="AK.q=this.value">${e(AK.q)}</textarea><div class=row><button class=lvl onclick="S.cfg.level=LV[(LV.indexOf(level())+1)%4];save();render()">Explain at ${level()}</button><span style="flex:1"></span>${micBtn('ask')}<button class="btn p" onclick="askRun()" ${AK.busy?'disabled':''}>Ask</button></div></div>
+<div class=qk>${['When to use „a”','Plural of nouns','Formal vs informal you','The definite article'].map(q=>`<button onclick="AK.q=this.textContent;askRun()">${q}</button>`).join('')}</div>`+
+(AK.busy?`<div class="sec ans"><div class=row>${flam('think',40)}<b>Romingo is thinking…</b></div><div class=shim></div></div>`:a?`<div class="sec ans"><div class=row>${flam('idle',38)}<b>Romingo explains</b></div><h4>Short answer</h4><div class=short>${rich(a.short)}</div>${a.why?`<h4>Why</h4><p>${rich(a.why)}</p>`:''}${a.ex.length?`<h4>Examples</h4>${exHTMLi(a.ex)}`:''}<div class="row acts2"><button class="btn p" onclick="askQuiz()">Quiz me on this</button><button class=btn onclick="askKeep()">Save</button></div></div>`:`<div class=hello style="padding-top:6px"><div class=fl>${flam('think',120)}</div><p class=m>Type or say your question and I will explain it.</p></div>`)}
+async function askRun(){if(AK.busy||VC.rec||VC.busy)return;const q=AK.q.trim();if(!q)return toast('Write your question first');if(!aiReady())return;AK.busy=1;AK.a=null;render();
+try{const j=await gen(`${persona()}
+The learner asks: ${q}
+Answer it clearly. Return JSON only: {"short":"the direct answer in one or two sentences","why":"the explanation, under 90 words","examples":[{"ro":"Romanian sentence","en":"English"}]} with 2 or 3 examples. Wrap key Romanian words in **double asterisks** in short and why.`,.3);
+if(!txt(j.short))throw new Error('The AI reply was empty, please try again');AK.a={short:txt(j.short),why:txt(j.why),ex:pairs(j.examples)};AK.asked=q}catch(er){toast(er.message,4500)}
+AK.busy=0;if(L=='ask')render()}
+function askKeep(){keep({title:AK.asked,body:AK.a.short+(AK.a.why?'\n'+AK.a.why:''),ex:AK.a.ex})}
+function askQuiz(){if(CH.busy)return toast('Just a moment, the chat is still busy');S.chat=[...(S.chat||[]),{me:0,t:AK.a.short,ex:AK.a.ex}].slice(-40);L='chat';render('pf');chatSend('Quiz me on this: '+AK.asked)}
 const soon=t=>toast(t+' arrives in the next update',2600);
-function learnHTML(){const tile=(n,bg,fg,art,t,d,name)=>`<div class="tile u" style="--i:${n};background:${bg};color:${fg}" onclick="soon('${name}')"><div class=row style="justify-content:space-between;align-items:flex-start"><span class=fl style="animation-delay:${n*.3}s">${svg(art,58)}</span><span class=tag style="background:#fff">SOON</span></div><div><b>${t}</b><small>${d}</small></div></div>`;
+function learnHTML(){const tile=(n,bg,fg,art,t,d,name,open)=>`<div class="tile u" style="--i:${n};background:${bg};color:${fg}" onclick="${open?`openL('${open}')`:`soon('${name}')`}"><div class=row style="justify-content:space-between;align-items:flex-start"><span class=fl style="animation-delay:${n*.3}s">${svg(art,58)}</span>${open?'':'<span class=tag style="background:#fff">SOON</span>'}</div><div><b>${t}</b><small>${d}</small></div></div>`;
 return`<div class="mas fl">${flam('headset',100)}</div><div class="hd" style="--i:0;padding-right:96px"><h1 style="margin:0;line-height:1.15">Learn with Romingo</h1><div class=sub>Talk, play and ask. I explain in English.</div></div><div class=tiles>`+
 tile(1,'var(--co)','#fff','<path d="M12 36a20 20 0 0 1 40 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="6" y="34" width="11" height="19" rx="5.5" fill="#fff"/><rect x="47" y="34" width="11" height="19" rx="5.5" fill="#fff"/><path d="M52 52c0 8-10 8-18 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="33" cy="60" r="3.5" fill="#FFD23F"/>','Tutor session','Talk it through by voice. I teach, you speak.','Tutor session')+
 tile(2,'var(--flt)','var(--ink)',ART[4][1],'Roleplay','Order dinner, check in, guide a group.','Roleplay')+
-tile(3,'var(--sun)','var(--ink)','<path d="M7 10h50a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H26L12 58V46H7a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="#1B1840"/><g fill="#FFD23F"><circle cx="20" cy="28" r="4"/><circle cx="32" cy="28" r="4"/><circle cx="44" cy="28" r="4"/></g>','Chat','Ask anything, get examples and quizzes.','Chat')+
-tile(4,'var(--mi)','var(--ink)','<circle cx="32" cy="32" r="26" fill="#1B1840"/><path d="M24 25a8 8 0 1 1 11 7c-3 2-3 4-3 7" stroke="#26D0A3" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="48" r="3.5" fill="#26D0A3"/>','Ask a question','Written answers that explain why.','Ask a question')+
+tile(3,'var(--sun)','var(--ink)','<path d="M7 10h50a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H26L12 58V46H7a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="#1B1840"/><g fill="#FFD23F"><circle cx="20" cy="28" r="4"/><circle cx="32" cy="28" r="4"/><circle cx="44" cy="28" r="4"/></g>','Chat','Ask anything, get examples and quizzes.','Chat','chat')+
+tile(4,'var(--mi)','var(--ink)','<circle cx="32" cy="32" r="26" fill="#1B1840"/><path d="M24 25a8 8 0 1 1 11 7c-3 2-3 4-3 7" stroke="#26D0A3" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="48" r="3.5" fill="#26D0A3"/>','Ask a question','Written answers that explain why.','Ask a question','ask')+
 `</div><div class="sec u" style="--i:5;margin-top:18px;display:flex;align-items:center;gap:14px;padding:14px 16px" onclick="startQA(undefined,1)"><span class=ico style="background:var(--mit)">${I.learn}</span><div style="flex:1"><div class=m style="font-size:11px;font-weight:800">READY NOW</div><b>Speak with Voice Q&amp;A</b></div><span class=go2 style="background:var(--co)">${I.arrow}</span></div>`}
 const byRo=w=>{w=String(w).toLowerCase().trim();return S.cols.flatMap(c=>c.cards).find(k=>k.ro.toLowerCase().trim()==w)};
 function pickWords(n,only){const pool=(only||S.cols.filter(c=>!c.ex).flatMap(c=>c.cards)).slice(),mw=new Set((S.mist||[]).flatMap(m=>m.words||[]).map(w=>String(w).toLowerCase())),
@@ -521,7 +615,7 @@ function autoSpeak(){const q=QA;if(q&&q.voice&&!q.rec&&q.sp!==q.i){q.sp=q.i;setT
 function micToggle(){const q=QA;if(!q||q.busy)return;if(q.rec)return micFinish();let r='';try{r=Android.micStart()}catch(x){return toast('Voice is not available here')}
 if(r=='perm')return;if(r!='ok')return toast('Could not start the microphone ('+r.replace('err:','')+')',4000);
 try{Android.stopSpeak()}catch(x){}q.rec=1;q.t0=Date.now();render();MT=setInterval(()=>{if(!QA||!QA.rec){clearInterval(MT);return}const s=Math.round((Date.now()-QA.t0)/1000),el=$('rt');if(el)el.textContent='Recording… '+s+'s · tap to stop';if(s>=60)micFinish()},500)}
-function micPerm(ok){if(ok)micToggle();else toast('The microphone permission is needed for voice answers',4000)}
+function micPerm(ok){if(VC.want){const k=VC.want;VC.want='';if(ok&&L)return vmic(k);if(!ok)toast('The microphone permission is needed to speak',4000);return}if(ok)micToggle();else toast('The microphone permission is needed for voice answers',4000)}
 function micFinish(){const q=QA;clearInterval(MT);if(!q||!q.rec)return;q.rec=0;let b='';try{b=Android.micStop()}catch(x){}
 if(!b){render();return toast("I couldn't hear anything. Hold the phone closer and try again.",3800)}qaSend(0,{mime:'audio/aac',data:b})}
 function spkHTML(r){const s=r.speak;if(!s||s.score==null)return'';const w=(s.words||[]).filter(x=>x&&x.word);
