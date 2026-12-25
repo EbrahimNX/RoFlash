@@ -221,6 +221,18 @@ body.booting #a,body.booting #nv,body.booting #fb{visibility:hidden}
 .warn{display:flex;align-items:center;gap:10px;background:var(--sut);border-radius:18px;padding:10px 12px;margin:2px 0 10px;font-size:11.5px;font-weight:700}.warn span{flex:1}
 .box input[type=password]{margin:4px 0}.box select{margin:0 0 4px}.note{font-size:11.5px;color:var(--mu);font-weight:600;line-height:1.45;margin:8px 0 10px}
 .okk{width:30px;height:30px;border-radius:50%;background:var(--mi);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+/* v4 */
+.sb{padding-right:18px}
+#nv button,#nv button.on{flex:1 1 0;flex-direction:row;justify-content:center;gap:7px;font-size:12.5px;transition:flex-grow .45s cubic-bezier(.32,.72,0,1),color .3s}
+#nv button.on{flex-grow:2}#nv button span{display:none;white-space:nowrap}#nv button.on span{display:inline;animation:fi .45s ease-out}
+.ind{width:calc((100% - 12px)*.4);transition:transform .45s cubic-bezier(.32,.72,0,1)}.spk{right:14px}
+.wc{perspective:none;overflow:hidden;border-radius:26px;box-shadow:0 5px 0 var(--ln);cursor:pointer}.wc .fi,.wc.f .fi{transform:none;transition:none}
+.wc .ff{backface-visibility:visible;-webkit-backface-visibility:visible;box-shadow:none}.wc .ff.bk{transform:none;z-index:1;justify-content:flex-start;padding-top:22px}.wc .ff.bk span{margin:auto 0;padding-bottom:26px}
+.wc .front{z-index:2;transform-origin:50% 40%}.wc.f .front{transform:translateY(80%) rotate(-6deg)}
+.wc.go.f .front{animation:drop1w .7s cubic-bezier(.4,0,.3,1)}.wc.go:not(.f) .front{animation:drop0w .5s cubic-bezier(.3,1.35,.5,1)}
+.wc.f .front>*{visibility:hidden}
+@keyframes drop1w{0%{transform:none}14%{transform:translateY(-4%) scale(1.04,.95)}55%{transform:translateY(87%) rotate(-10deg) scale(.96,1.04)}70%{transform:translateY(75%) rotate(-2deg)}84%{transform:translateY(83%) rotate(-8deg)}93%{transform:translateY(79%) rotate(-5deg)}100%{transform:translateY(80%) rotate(-6deg)}}
+@keyframes drop0w{from{transform:translateY(80%) rotate(-6deg)}to{transform:none}}
 </style>
 <script>if(screen.width<420)document.querySelector("meta[name=viewport]").content="width=420"</script>
 </head><body class=booting>
@@ -304,7 +316,7 @@ function doRender(m){document.body.classList.toggle('ex',!!(X||QA));document.bod
 $('a').innerHTML=ED?edHTML():X?exHTML():QA?qaHTML():MV?mistHTML():cur?colHTML():[listHTML,learnHTML,exTab,setHTML][T]();
 const n=S.cols.filter(c=>!c.ex).reduce((a,c)=>a+c.cards.length,0);
 
-$('ind').style.transform=`translateX(${T*100}%)`;document.querySelectorAll('#nv button').forEach((b,i)=>b.classList.toggle('on',i==T));
+$('ind').style.transform=`translateX(${T*50}%)`;document.querySelectorAll('#nv button').forEach((b,i)=>b.classList.toggle('on',i==T));
 if(m)anim(m)}
 $('nv').innerHTML='<i class=ind id=ind></i>'+['Home','Learn','Practice','Preferences'].map((l,i)=>`<button aria-label="${l}" onclick="tab(${i})">${[I.home,I.learn,I.target,I.sliders][i]}<span>${l}</span>${i==1?'<i class=spk></i>':''}</button>`).join('');
 function pin(id){const c=col(id);c.pin=!c.pin;save();render()}
@@ -313,11 +325,11 @@ function found(){const q=plain(Q.trim()),out=[];S.cols.forEach(c=>c.cards.forEac
 function homeBody(){if(Q.trim()){const r=found();return`<p class=rn>${r.length?r.length+(r.length==1?' word found':' words found'):''}</p>`+(r.length?r.slice(0,60).map(([c,k])=>{const l=look(c),t=TH[l.t];return`<div class=res onclick="openCol(${c.id})"><span class=rb2 style="background:${t[0]};--a2:${t[2]}"><i>${cicon(l.i,24)}</i></span><div class=rt><b>${e(k.ro)}</b><span>${e(k.en)||'—'}</span><small>${e(c.name)}</small></div><button aria-label="Listen" onclick="event.stopPropagation();say(${k.id})">${I.speak}</button></div>`}).join(''):`<div class=empty><div class=fl>${flam('think',120)}</div><h2>No word found</h2><p class=m>Try the Romanian or the English word.</p></div>`)}
 return(S.cols.length?heroHTML():'<div style="height:6px"></div>')+`<div class="sth u" style="--i:3"><h2 class=st>Your collections</h2></div><div id=lst class=stg>${items()}</div>`}
 function search(v){Q=v;$('sb').classList.toggle('has',!!v.trim());$('hm').innerHTML=homeBody()}
-function listHTML(){return`<div class="mas fl">${flam('talk',96)}</div><div class=hd style="--i:0;padding-right:96px"><div class=gr>Bună, ${e(S.cfg.name||'Ebrahim')}</div><div class=sub>Hai să învățăm limba română!</div></div><div class="sb ${Q.trim()?'has':''}" id=sb style="--i:1">${I.search}<input id=q placeholder="Search your words" autocomplete=off value="${e(Q)}" oninput="search(this.value)" onkeydown="if(event.key=='Enter')this.blur()"><button class=sg aria-label="Search" onclick="$('q').blur()">${I.arrow}</button></div><div id=hm>${homeBody()}</div>`}
+function listHTML(){return`<div class="mas fl">${flam('talk',96)}</div><div class=hd style="--i:0;padding-right:96px"><div class=gr>Bună, ${e(S.cfg.name||'Ebrahim')}</div><div class=sub>Hai să învățăm limba română!</div></div><div class="sb ${Q.trim()?'has':''}" id=sb style="--i:1">${I.search}<input id=q placeholder="Search your words" autocomplete=off value="${e(Q)}" oninput="search(this.value)" onkeydown="if(event.key=='Enter')this.blur()"></div><div id=hm>${homeBody()}</div>`}
 function streakN(){const s=S.streak;if(!s||!s.d)return 0;const z=x=>x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate(),d=new Date();return s.d==z(d)||s.d==z(new Date(d-864e5))?s.n:0}
 function heroHTML(){const all=S.cols.filter(c=>!c.ex).flatMap(c=>c.cards),due=all.filter(k=>k.r!='e').length,n=streakN();
 return`<div class="hero u" style="--i:2"><i class=o1></i><i class=o2></i><span class=streak>${I.flame}${n?n+'-day streak':'Start your streak today'}</span><div class=ht>${due?`Today's mission: ${due} word${due==1?'':'s'} to practise`:all.length?'You know all your words. Keep them fresh!':'Add words to start your first mission'}</div><div class=hb><i style="width:${all.length?Math.round((all.length-due)/all.length*100):0}%"></i></div><button class="btn y" onclick="heroGo()">Start mission</button></div>`}
-function flip(el,id){FL[id]=!FL[id];el.classList.toggle('f')}
+function flip(el,id){FL[id]=!FL[id];el.classList.add('go');el.classList.toggle('f',FL[id])}
 /* ---------- collections: themes, icons, home, detail, editors ---------- */
 const TH=[['#2547E8','#fff','#E3E9FF'],['#FF5C8A','#fff','#FFE0EA'],['#FFD23F','#1B1840','#FFF1BF'],['#26D0A3','#1B1840','#D2F6EB'],['#7B5CF0','#fff','#ECE6FF'],['#4FC3F7','#1B1840','#DFF4FE'],['#D42A47','#fff','#FFE0E5'],['#1B1840','#fff','#E6E6F4']];
 const F1='fill="var(--a2)"';
@@ -371,7 +383,7 @@ if(isC){const l=o.id?look(k):{i:DEF[S.cols.length%DEF.length],t:S.cols.length%TH
 render('pu')}
 function edPreview(){if(ED.t=='col'){const c=ED.id?col(ED.id):null;return tileHTML({name:ED.v1,img:ED.img,pin:ED.pin,cards:c?c.cards:[]},{i:ED.icon,t:ED.theme},0,1)}
 const th=TH[look(col(cur)).t],bg=ED.color.toUpperCase()!='#FFFFFF'?ED.color:'';
-return`<div class="wc pre ${ED.pic?'hi':''} ${ED.flip?'f':''}" style="--c:${th[0]};--f:${th[1]}" onclick="ED.flip=!ED.flip;this.classList.toggle('f')"><div class=fi><div class="ff front" style="${bg?`background:${bg};color:${tc(bg)}`:''}">${ED.pic?`<img class=pic src="${ED.pic}">`:''}<span style="font-size:${fg(ED.v1)}px">${e(ED.v1)||'Romanian'}</span></div><div class="ff bk"><span style="font-size:${fg(ED.v2)}px">${e(ED.v2)||'English'}</span></div></div></div>`}
+return`<div class="wc pre ${ED.pic?'hi':''} ${ED.flip?'f':''}" style="--c:${th[0]};--f:${th[1]}" onclick="ED.flip=!ED.flip;this.classList.add('go');this.classList.toggle('f',!!ED.flip)"><div class=fi><div class="ff front" style="${bg?`background:${bg};color:${tc(bg)}`:''}">${ED.pic?`<img class=pic src="${ED.pic}">`:''}<span style="font-size:${fg(ED.v1)}px">${e(ED.v1)||'Romanian'}</span></div><div class="ff bk"><span style="font-size:${fg(ED.v2)}px">${e(ED.v2)||'English'}</span></div></div></div>`}
 function edLive(k,v){ED[k]=v;if(k=='v2'&&!ED.flip)ED.flip=1;if(k=='v1')ED.flip=0;$('pre').innerHTML=edPreview()}
 function edSet(k,v){ED[k]=v;const y=scrollY;render();scrollTo(0,y)}
 function edHTML(){const c=ED.t=='col',isNew=!ED.id,th=c?TH[ED.theme]:TH[look(col(cur)).t];
@@ -639,7 +651,7 @@ return`<h1>Preferences</h1>
 <div class=box>${qa?`<div class=status><span class="${qs.err?'bad':''}">${qs.err?'Problem: '+e(qs.err):qs.n+' question'+(qs.n==1?'':'s')+' ready'}</span><button class=mini onclick="qaTry()">Test popup</button></div>`:`<div class=status><span>Try how it looks</span><button class=mini onclick="qaTry()">Test popup</button></div>`}</div>
 
 <h3 class=grp>When</h3>
-<div class=box>${prow(pic('clock','var(--sut)','#FFD23F'),'How often',`Every ${c.every} minutes`,`<span class=step><button aria-label="Less often by 5" onclick="every(S.cfg.every-5)">−</button><input type=number aria-label="Minutes" min=1 value="${c.every}" onchange="every(+this.value)"><button aria-label="More minutes" onclick="every(S.cfg.every+5)">+</button></span>`)}
+<div class=box>${prow(pic('clock','var(--sut)','#FFD23F'),'How often',`Every ${c.every} minutes`,`<span class=step><button aria-label="One minute less" onclick="every(S.cfg.every-1)">−</button><input type=number aria-label="Minutes" min=1 value="${c.every}" onchange="every(+this.value)"><button aria-label="One minute more" onclick="every(S.cfg.every+1)">+</button></span>`)}
 <div class=quick>${[5,15,30,60].map(v=>`<button class="${c.every==v?'on':''}" onclick="every(${v})">${v<60?v+' min':'1 hour'}</button>`).join('')}</div>
 ${prow(pic('clock','var(--mit)','#26D0A3'),'All day','Show at any hour',sw(c.all,"cf('all',!S.cfg.all)",'All day'))}
 ${c.all?'':`<div class=times><label><small>FROM</small><input type=time value="${c.from}" onchange="cf('from',this.value)"></label><label><small>TO</small><input type=time value="${c.to}" onchange="cf('to',this.value)"></label></div>`}</div>
