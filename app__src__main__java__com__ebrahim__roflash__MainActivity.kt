@@ -59,12 +59,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        window.statusBarColor = android.graphics.Color.WHITE
-        window.navigationBarColor = android.graphics.Color.WHITE
-        window.decorView.systemUiVisibility = 0x2010
+        paintBars("#2547E8")
         if (android.os.Build.VERSION.SDK_INT >= 33)
             requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
-        wv = WebView(this); setContentView(wv)
+        wv = WebView(this); wv.setBackgroundColor(android.graphics.Color.parseColor("#2547E8")); setContentView(wv)
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true
         wv.webChromeClient = object : WebChromeClient() {
@@ -77,6 +75,14 @@ class MainActivity : Activity() {
         }
         wv.addJavascriptInterface(Bridge(), "Android")
         wv.loadUrl("file:///android_asset/index.html")
+    }
+
+    private fun paintBars(hex: String) {
+        val c = runCatching { android.graphics.Color.parseColor(hex) }.getOrNull() ?: return
+        window.statusBarColor = c
+        window.navigationBarColor = c
+        // dark system icons on light backgrounds, white icons on dark ones
+        window.decorView.systemUiVisibility = if (android.graphics.Color.luminance(c) > 0.5f) 0x2010 else 0
     }
 
     @Deprecated("old api")
@@ -100,6 +106,7 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        @JavascriptInterface fun bars(hex: String) { runOnUiThread { paintBars(hex) } }
         @JavascriptInterface fun exportTxt(name: String, text: String) {
             pending = text
             runOnUiThread {

@@ -66,12 +66,12 @@ class QaPopup(private val ctx: Context) {
         }
     }
 
-    private val INK = 0xFF1E1B3A.toInt()
-    private val MUTED = 0xFF6B6890.toInt()
-    private val VIOLET = 0xFF4B3FD6.toInt()
-    private val FILL = 0xFF6C5CE7.toInt()
+    private val INK = 0xFF1B1840.toInt()
+    private val MUTED = 0xFF6E6A8F.toInt()
+    private val VIOLET = 0xFF1B33B5.toInt()
+    private val FILL = 0xFF2547E8.toInt()
     private val GREEN = 0xFF14976F.toInt()
-    private val CORAL = 0xFFD92D50.toInt()
+    private val CORAL = 0xFFD42A47.toInt()
 
     private val h = Handler(Looper.getMainLooper())
     private val wm: WindowManager = ctx.getSystemService(WindowManager::class.java)
@@ -489,7 +489,7 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            background = bg(Color.WHITE, 26, 1, 0xFFE3E0F5.toInt())
+            background = bg(Color.WHITE, 28, 2, 0xFFDDE4FA.toInt())
             addView(t); addView(sub)
         }
         val root = LinearLayout(ctx).apply {
@@ -530,7 +530,7 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         removeCur()
         val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val head = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val chip = tv("Answer in Romanian", 12f, VIOLET, true).apply { setPadding(dp(12), dp(5), dp(12), dp(5)); background = bg(0xFFEDE9FF.toInt(), 14) }
+        val chip = tv("Answer in Romanian", 12f, VIOLET, true).apply { setPadding(dp(12), dp(5), dp(12), dp(5)); background = bg(0xFFE3E9FF.toInt(), 14) }
         val spacer = View(ctx).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
         val ed = EditText(ctx).apply {
             hint = "Scrie răspunsul în română…"; textSize = 16f
@@ -539,7 +539,7 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
             minLines = 3; gravity = Gravity.TOP or Gravity.START
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = bg(Color.WHITE, 20, 2, 0xFFCFC9F3.toInt())
+            background = bg(Color.WHITE, 20, 2, 0xFFDDE4FA.toInt())
             setText(typed)
         }
         edit = ed
@@ -557,12 +557,12 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         }
         col.addView(en); col.addView(enLink)
         val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = lpm(12) }
-        val listen = btn("Listen", 0xFFEDE9FF.toInt(), VIOLET) { speak(qq.q) }
+        val listen = btn("Listen", 0xFFE3E9FF.toInt(), VIOLET) { speak(qq.q) }
         val idk = tv("I don't know", 13f, VIOLET, true).apply {
             setPadding(dp(18), dp(10), dp(6), dp(10))
             setOnClickListener { send(true) }
         }
-        val spk = btn(if (recording) "Stop" else "Speak", 0xFFFDE4EA.toInt(), CORAL) { toggleVoice() }
+        val spk = btn(if (recording) "Stop" else "Speak", 0xFFFFE0EA.toInt(), CORAL) { toggleVoice() }
         spk.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) }
         micB = spk
         row.addView(listen); row.addView(spk); row.addView(idk)
@@ -576,7 +576,7 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         val panel = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(18))
-            background = bg(Color.WHITE, 30, 1, 0xFFE3E0F5.toInt())
+            background = bg(Color.WHITE, 32, 2, 0xFFDDE4FA.toInt())
             addView(sc)
         }
         val lp = WindowManager.LayoutParams(
@@ -679,7 +679,7 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         xb.setPadding(dp(14), dp(10), dp(14), dp(10))
         val xp = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; visibility = View.GONE
-            setPadding(dp(14), dp(12), dp(14), dp(12)); background = bg(0xFFFFF4CC.toInt(), 18)
+            setPadding(dp(14), dp(12), dp(14), dp(12)); background = bg(0xFFFFF1BF.toInt(), 18)
         }
         xp.addView(xs); xb.layoutParams = lpm(8); xp.addView(xb); xr.layoutParams = lpm(8); xp.addView(xr)
         xpBox = xp; xpSel = xs; xpRes = xr
@@ -738,10 +738,10 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
                 }
             } else if (lessonBusy) add(tv("Preparing the model answer…", 13f, MUTED), 14)
             else add(tv("Couldn't load the model answer right now.", 13f, MUTED), 14)
-        } else add(btn("More ways to answer", 0xFFF4F2FF.toInt(), VIOLET) { showAns = true; renderFb() }, 14)
+        } else add(btn("More ways to answer", 0xFFF2F5FF.toInt(), VIOLET) { showAns = true; renderFb() }, 14)
         val btns = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         if (!lastOk) {
-            val tb = btn("Try again", 0xFFF4F2FF.toInt(), VIOLET) { retry() }
+            val tb = btn("Try again", 0xFFF2F5FF.toInt(), VIOLET) { retry() }
             tb.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) }
             btns.addView(tb)
         }
@@ -786,9 +786,9 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         micB?.text = "Stop"; bubbleSub?.text = subText()
         try {
             ctx.startActivity(Intent(ctx, VoiceActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: Exception) { recording = false; micB?.text = "Speak"; toast("Couldn't open the microphone here. Open Ro Flash to answer by voice."); return }
+        } catch (e: Exception) { recording = false; micB?.text = "Speak"; toast("Couldn't open the microphone here. Open Romingo to answer by voice."); return }
         h.postDelayed({
-            if (recording && !recStarted) { recording = false; micB?.text = "Speak"; bubbleSub?.text = subText(); toast("Couldn't start recording from here. Open Ro Flash to answer by voice.") }
+            if (recording && !recStarted) { recording = false; micB?.text = "Speak"; bubbleSub?.text = subText(); toast("Couldn't start recording from here. Open Romingo to answer by voice.") }
         }, 4000)
     }
 
@@ -798,7 +798,7 @@ Return JSON only: {"en":"English translation of the selected text","why":"one to
         micB?.text = "Speak"
         bubbleSub?.text = subText()
         if (err.isNotEmpty()) {
-            if (err == "perm") toast("Microphone permission is needed. Open Ro Flash once and allow it.")
+            if (err == "perm") toast("Microphone permission is needed. Open Romingo once and allow it.")
             else if (err != "cancelled") toast("I couldn't hear anything. Try again.")
             return
         }

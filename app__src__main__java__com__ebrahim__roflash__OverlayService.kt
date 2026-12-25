@@ -198,14 +198,14 @@ class OverlayService : Service() {
             layoutParams = LinearLayout.LayoutParams((52 * d).toInt(), (52 * d).toInt()).apply { marginStart = (10 * d).toInt() }
         }
         val tv = TextView(this).apply {
-            text = front; textSize = 18f; setTextColor(Color.parseColor("#1E1B3A"))
+            text = front; textSize = 18f; setTextColor(Color.parseColor("#1B1840"))
             if (tf != null) typeface = tf
             maxWidth = (sw * 0.75).toInt() - (52 * d).toInt() - (10 * d).toInt() - (40 * d).toInt()
         }
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((18 * d).toInt(), (14 * d).toInt(), (18 * d).toInt(), (14 * d).toInt())
-            background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = 28 * d; setStroke((1 * d).toInt(), Color.parseColor("#E3E0F5")) }
+            background = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = 28 * d; setStroke((2 * d).toInt(), Color.parseColor("#DDE4FA")) }
             cameraDistance = 8000 * d
             if (bmp != null) addView(ImageView(this@OverlayService).apply {
                 setImageBitmap(bmp); scaleType = ImageView.ScaleType.CENTER_CROP
