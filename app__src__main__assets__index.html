@@ -313,6 +313,8 @@ body.full #a{padding-bottom:136px}body.scene .thread{padding-bottom:110px}
 .plays{display:flex;gap:18px}button.vchip{border:0;color:#fff;flex:none}button.vchip.y{color:var(--ink)}.vtop .cut{flex:1;text-align:center}
 .tdock{background:linear-gradient(transparent,var(--cod) 26%);color:var(--ink)}.tdock .qk{margin:0 0 6px;padding:2px 0 8px;overflow-x:auto;display:flex;gap:8px}.tdock .qk button{white-space:nowrap}
 body.lesson .vwrap{padding-bottom:40px}body.lesson #a{padding-bottom:170px}
+.spst .c{display:none}body.voicing .tbar .spst .c{display:inline}body.voicing .tbar .spst .b{display:none}
+body.voicing .tface,body.voicing .vav span{animation:pls 1s ease-in-out infinite}@keyframes pls{50%{transform:scale(1.07)}}body.voicing .vav::after{content:'getting my voice…';position:absolute;bottom:-6px;background:var(--sun);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;z-index:2}
 </style>
 <script>if(screen.width<420)document.querySelector("meta[name=viewport]").content="width=420"</script>
 </head><body class=booting>
@@ -574,7 +576,7 @@ const pairs=a=>(Array.isArray(a)?a:[]).filter(x=>x&&txt(x.ro)).slice(0,4).map(x=
 const rich=s=>e(s).replace(/\*\*([^*\n]+)\*\*/g,'<mark>$1</mark>').replace(/\*/g,'').replace(/\n+/g,'<br>');
 const bare=s=>String(s||'').replace(/\*\*/g,'');
 function myWords(){const w=S.cols.flatMap(c=>c.cards).map(k=>k.ro);return w.length?`\nWords the learner is studying (use them when they fit naturally): ${shuffle(w).slice(0,20).join(', ')}`:''}
-const persona=()=>`You are Romingo, a warm and precise Romanian tutor. The learner speaks English and Arabic and is at level ${level()} in Romanian. Explain in simple English suited to ${level()}. Write correct Romanian with diacritics (ă â î ș ț). Be accurate: if you are not sure about something, say so.${myWords()}`;
+const persona=()=>`You are Romingo, a warm and precise Romanian tutor who talks like a real friend: react to what the person said, use relaxed spoken English with contractions, vary how you start, no stock praise, no lecture tone, keep it short. The learner speaks English and Arabic and is at level ${level()} in Romanian. Explain in simple English suited to ${level()}. Write correct Romanian with diacritics (ă â î ș ț). Be accurate: if you are not sure about something, say so.${myWords()}`;
 function openL(k){L=k;CH.fail=0;render('pf')}
 function closeL(){micOff();hush();L=(L=='scene'||L=='sum')?'rp':(L=='tutor'||L=='tsum')?'tset':null;render('pb')}
 
@@ -686,7 +688,7 @@ ${r.goals.map((g,i)=>i+'. '+g.t).join('\n')||'(free conversation, no goals)'}
 Conversation so far:
 ${r.msgs.slice(-14).map(m=>(m.me?'Learner: ':c.who+': ')+m.t).join('\n')||'(nothing yet)'}
 ${au?'The learner\'s new line is in the attached recording. Write exactly what they said in "heard", keeping their mistakes.':mine?'The learner\'s new line is the last one above.':r.msgs.length?'Continue the scene.':'Start the scene with your first line.'}
-Stay in character. Reply in natural Romanian with diacritics, 1 or 2 short sentences suited to ${level()}, and move the scene forward. Never use asterisks or other formatting. If the learner speaks English, answer in simple Romanian and help them continue.
+Stay in character and be a real person, not an assistant: react to what was said, have a mood and small opinions, use everyday spoken Romanian with natural fillers (păi, sigur, stați puțin) when they fit, never repeat a sentence you already said, and sometimes add a small realistic surprise. Reply in Romanian with diacritics, 1 or 2 short sentences suited to ${level()}, and move the scene forward. Never use asterisks or other formatting. If the learner speaks English, answer in simple Romanian and help them continue.
 Return JSON only: {"heard":"","reply":"your Romanian line","reply_en":"English translation","fix":null or {"wrong":"what the learner said wrongly","right":"the correct Romanian","why":"one short sentence in simple English"},"done":[numbers of goals the learner has now achieved],"hints":[{"ro":"something the learner could say next","en":"English"}],"end":false}
 Give 2 hints. "fix" only for a real mistake in the learner's new line (ignore missing diacritics or punctuation). Set "end" true when the scene is naturally finished.`}
 async function rpTurn(t,au){const r=RP;if(!r||r.busy)return;r.busy=1;r.hint=0;r.au=au;let mine=null;
@@ -701,7 +703,7 @@ if(r.mode=='voice'&&L=='scene')sayText(reply)}
 catch(er){if(RP!==r)return;r.busy=0;r.fail=1;toast(er.message,4500);rpShow()}}
 function rpRetry(){const r=RP,m=r.msgs[r.msgs.length-1];if(r.au)return rpTurn(null,r.au);if(m&&m.me){r.retry=1;rpTurn(m.t)}else rpTurn(null)}
 function rpShow(){if(L=='scene')render()}
-function sayText(t){talk([{l:'ro',t}],1,(AVS[RP.c.av]||{}).male)}
+function sayText(t){const c=RP.c;talk([{l:'ro',t}],1,(AVS[c.av]||{}).male,{voice:VN[c.av]||'Kore',style:'natural everyday Romanian, native accent, acting as '+c.who+', '+c.mood.toLowerCase()+' mood, like real speech and not like reading'})}
 function rpSayMsg(i){sayText(RP.msgs[i].t)}
 function rpSend(q){const r=RP;if(r.busy||VC.rec||VC.busy)return;const t=(q||r.draft).trim();if(!t)return;if(!q)r.draft='';rpTurn(t)}
 function rpHint(i){const h=RP.hints[i];if(!h)return;if(RP.mode=='text'){RP.draft=h.ro;RP.hint=0;render()}else sayText(h.ro)}
@@ -752,11 +754,35 @@ const back=a.st=='long'?p('M22 44q0-32 28-32t28 32v34q-8 8-14 2H36q-6 6-14-2z',h
 const top={short:p('M27 42q-2-26 23-27 27 0 23 29-5-13-12-15-14 8-34 13z',h),bun:p('M27 45q-2-27 23-27t23 27q-8-14-20-18-8 12-26 18z',h),bob:p('M28 44q0-25 22-26 23 0 22 28-6-16-18-19-8 12-26 17z',h),long:p('M28 45q-1-27 22-27t22 27q-10-6-15-17-10 13-29 17z',h),curly:[[32,30],[40,21],[51,18],[62,22],[69,31],[28,40],[72,40]].map(q=>c(q[0],q[1],9,h)).join(''),cap:p('M27 42v-4h46v4q-4-4-8-4H35z',h)+p('M27 36q1-20 23-20t23 20z','#1B1840')+p('M50 33h30q-2 8-14 6z','#1B1840')}[a.st];
 return`<svg class=face viewBox="0 0 100 100" width="${z}" height="${z}" aria-hidden="true"><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#${id})"><rect width="100" height="100" fill="${a.bg}"/>${back}${p('M14 100q2-26 36-26t36 26z',a.sh)}<rect x="42" y="60" width="16" height="18" rx="7" fill="${a.sk}"/>${a.bow?p('M38 76l12 14 12-14z','#fff')+p('M39 78l11 5 11-5v11l-11-5-11 5z','#1B1840'):''}${a.scarf?p('M36 74q14 10 28 0l-4 9-9 3 3 12-8-2-1-11-7-4z','#D42A47'):''}${c(27,48,5,a.sk)}${c(73,48,5,a.sk)}<ellipse cx="50" cy="45" rx="23" ry="25" fill="${a.sk}"/>${top}<g class=eyes>${c(41,45,3,'#1B1840')}${c(59,45,3,'#1B1840')}${c(42,44,1,'#fff')}${c(60,44,1,'#fff')}</g>${l('M36 38q5-3 10 0M54 38q5-3 10 0',a.st=='cap'?'#8A8DA0':h,2.4)}${l('M50 47q-1 6 2 7','#B9704A',1.8)}${c(35,55,4,'rgba(255,92,138,.35)')}${c(65,55,4,'rgba(255,92,138,.35)')}${a.beard?p('M28 48q2 28 22 28t22-28q-5 10-12 10H40q-7 0-12-10z',h):''}<g class=shut>${l('M42 60q8 7 16 0','#7A2E2E',2.8)}</g><g class=open><ellipse cx="50" cy="62" rx="7" ry="5.5" fill="#7A2E2E"/><ellipse cx="50" cy="65" rx="4" ry="2" fill="#FF8FA8"/></g>${a.stache?p('M36 59q7-8 14-2 7-6 14 2-7 4-14 0-7 4-14 0z',h):''}${a.glass?`<g fill="none" stroke="#1B1840" stroke-width="2"><circle cx="41" cy="45" r="7.5"/><circle cx="59" cy="45" r="7.5"/><path d="M48.500 45h3M33.500 45l-6-2M66.500 45l6-2"/></g>`:''}${a.ear?c(27,56,3,'#FFD23F')+c(73,56,3,'#FFD23F'):''}</g></svg>`}
 let TALKT=0;
-function ttsDone(){clearTimeout(TALKT);document.body.classList.remove('talk')}
-function talk(parts,rate,male){parts=parts.map(p=>({l:p.l,t:clean(p.t)})).filter(p=>p.t);if(!parts.length)return;clearTimeout(TALKT);
-const r=rate||1;document.body.classList.add('talk');TALKT=setTimeout(ttsDone,1500+parts.reduce((n,p)=>n+p.t.length,0)*95/r);
-try{if(Android.speakParts)Android.speakParts(JSON.stringify(parts),r,male?.85:1);else{Android.speak(parts.filter(p=>p.l=='ro').map(p=>p.t).join(' '))}}catch(x){ttsDone();toast('Voice is not available here')}}
-function hush(){try{Android.stopSpeak()}catch(x){}ttsDone()}
+const VN={m1:'Puck',w1:'Kore',w2:'Aoede',m2:'Charon',w3:'Leda',m3:'Orus',w4:'Zephyr',m4:'Fenrir'};
+const TSTYLE='warm, relaxed private teacher chatting with a friend: natural rhythm, smiling, lively but unhurried. Say Romanian words with native Romanian pronunciation';
+let VGEN=0,AUD=null,VOK=0,VOFF=0;const VCACHE=new Map;
+function ttsDone(){clearTimeout(TALKT);document.body.classList.remove('talk','voicing')}
+function phoneTalk(parts,r,male){document.body.classList.remove('voicing');clearTimeout(TALKT);document.body.classList.add('talk');TALKT=setTimeout(ttsDone,1500+parts.reduce((n,p)=>n+p.t.length,0)*95/r);
+try{if(Android.speakParts)Android.speakParts(JSON.stringify(parts),r,male?.85:1);else Android.speak(parts.filter(p=>p.l=='ro').map(p=>p.t).join(' '))}catch(x){ttsDone();toast('Voice is not available here')}}
+function audioURL(d){const b=atob(d.data),raw=!b.startsWith('RIFF'),n=b.length,u=new Uint8Array(raw?n+44:n),o=raw?44:0;for(let i=0;i<n;i++)u[o+i]=b.charCodeAt(i);
+if(raw){const hz=+((d.mimeType||'').match(/rate=(\d+)/)||[0,24000])[1],v=new DataView(u.buffer),w=(p,t)=>{for(let i=0;i<4;i++)u[p+i]=t.charCodeAt(i)};
+w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,hz,true);v.setUint32(28,hz*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true)}
+return URL.createObjectURL(new Blob([u],{type:'audio/wav'}))}
+/* [model, request shape]: tried in order until one works with this key */
+const VTRY=[['gemini-3.8-flash-lite-tts',0],['gemini-3.8-flash-lite-tts',1],['gemini-3.8-flash-tts',0],['gemini-3.1-flash-tts-preview',1]];
+async function geminiVoice(text,voice,style){const k=voice+'|'+style+'|'+text;if(VCACHE.has(k))return VCACHE.get(k);let last;
+for(let n=0;n<VTRY.length;n++){const i=(VOK+n)%VTRY.length,[m,old]=VTRY[i];
+const part=m.includes('3.8')?{text,speech_metadata:{style}}:{text:'Say in a '+style+' voice: '+text};
+try{const j=await aiReq('models/'+m+':generateContent',{contents:[{role:'user',parts:[part]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:old?{prebuiltVoiceConfig:{voiceName:voice}}:{voice}}}});
+const d=j.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData;if(!d)throw Object.assign(new Error('No audio came back'),{status:400});
+VOK=i;const url=audioURL(d);VCACHE.set(k,url);if(VCACHE.size>12){const f=VCACHE.keys().next().value;URL.revokeObjectURL(VCACHE.get(f));VCACHE.delete(f)}return url}
+catch(er){last=er;if(![400,404].includes(er.status))throw er}}
+throw last}
+async function talk(parts,rate,male,who){parts=parts.map(p=>({l:p.l,t:clean(p.t)})).filter(p=>p.t);if(!parts.length)return;hush();const me=VGEN,r=rate||1;
+if(S.cfg.voice=='phone'||!S.cfg.key||Date.now()<VOFF)return phoneTalk(parts,r,male);
+document.body.classList.add('voicing');
+const fail=er=>{if(me!==VGEN)return;VOFF=Date.now()+90000;toast('Natural voice unavailable, using the phone voice. '+(er.status==429?'The free voice limit was reached.':er.message.slice(0,90)),5000);phoneTalk(parts,r,male)};
+try{const url=await Promise.race([geminiVoice(parts.map(p=>p.t).join(' '),who?.voice||'Aoede',who?.style||TSTYLE),new Promise((ok,no)=>setTimeout(()=>no(new Error('It took too long.')),20000))]);
+if(me!==VGEN)return;AUD=new Audio(url);AUD.playbackRate=r<1?.75:1;AUD.onended=ttsDone;await AUD.play();if(me!==VGEN)return AUD.pause();document.body.classList.remove('voicing');document.body.classList.add('talk')}
+catch(er){fail(er)}}
+function hush(){VGEN++;if(AUD){AUD.pause();AUD=null}try{Android.stopSpeak()}catch(x){}ttsDone()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
 let BAR='';
 function barFix(){if(document.body.classList.contains('booting'))return;const c=L=='tutor'||L=='scene'&&RP.mode=='voice'?'#1B33B5':'#F2F5FF';if(c!=BAR){BAR=c;try{Android.bars(c)}catch(x){}}}
 const waveHTML=()=>`<div class=wave>${[18,34,24,44,30,50,28,40,22,34,18].map((h,i)=>`<i style="height:${h}px;animation-delay:${i*.07}s"></i>`).join('')}</div>`;
@@ -783,7 +809,13 @@ function tuStore(){const t=TU;S.lesson={topic:t.topic,title:t.title,plan:t.plan,
 if(t.title){S.lessons=[t.title+' (reached: '+(t.plan[t.point-1]||t.title)+')',...(S.lessons||[]).filter(x=>!x.startsWith(t.title+' ('))].slice(0,12)}save()}
 function tuPrompt(au){const t=TU,words=t.topic=='Words from my collections'?S.cols.filter(c=>!c.ex).flatMap(c=>c.cards).sort(()=>Math.random()-.5).slice(0,25).map(c=>c.ro+' = '+c.en).join('; '):'';
 const hist=t.msgs.slice(-12).map(m=>m.me?'Learner: '+m.t:'Teacher: '+m.text+(m.ex.length?' [examples: '+m.ex.map(x=>x.ro).join(' | ')+']':'')+(m.task?' [task: '+m.task+']':'')).join('\n');
-return`You are Romingo, an expert private Romanian teacher for an English-speaking learner, level ${level()} (moving towards B1). Their weak points: listening, fast natural speech, colloquial Romanian. You TEACH grammar, vocabulary and word combinations. This is a lesson, not a roleplay, and never just "repeat after me".
+return`You are Romingo, an expert private Romanian teacher. Your learner is ${S.cfg.name||'Ebrahim'}, a tour leader in Sharm el-Sheikh who guides Romanian guests, level ${level()} (moving towards B1). Their weak points: listening, fast natural speech, colloquial Romanian. You TEACH grammar, vocabulary and word combinations. This is a lesson, not a roleplay, and never just "repeat after me".
+How you sound (very important): like a real person sitting across the table, not a textbook or an assistant.
+- React first to what they actually said or did, in your own words, before teaching.
+- Use contractions and short, spoken sentences. A light joke, a little enthusiasm, a "hmm, nearly" or "ooh, good one" where it fits.
+- Never open two turns the same way. Avoid stock phrases such as "Great!", "Great job", "Let's dive in", "Now let's", "Remember that".
+- Use their name only now and then. Draw examples from real life, sometimes from guiding tourists.
+- Not every turn needs a table or examples: sometimes just talk, answer, or give one nudge.
 Method (Michel Thomas / Language Transfer style):
 - Teach one small piece at a time. Explain WHY it works that way, the logic or pattern, building on what the learner already knows.
 - No bare vocabulary lists and no asking to memorise. Teach words inside combinations and sentences, with their relatives and collocations.
@@ -806,7 +838,7 @@ Return JSON only: {"heard":"","title":"short lesson title","plan":["..."],"point
 const tuSay=m=>{const seg=s=>String(s||'').split('**').map((x,i)=>({l:i%2?'ro':'en',t:x})).filter(p=>/[\p{L}\p{N}]/u.test(p.t));return[...seg(m.text),...m.ex.map(x=>({l:'ro',t:x.ro})),...seg(m.task)]};
 async function tuTurn(q,au){const t=TU;if(!t||t.busy)return;t.busy=1;t.fail=0;t.req=au||null;
 if(q)t.msgs.push({me:1,t:q});tuShow();
-try{const j=await gen(tuPrompt(au),.5,au);if(TU!==t)return;
+try{const j=await gen(tuPrompt(au),.75,au);if(TU!==t)return;
 let mine=null;if(au){const h=clean(j.heard);if(!h){t.busy=0;tuShow();return toast("I couldn't hear any words. Please try again.",3500)}mine={me:1,t:h}}
 const m={me:0,text:txt(j.explain),task:j.done?'':txt(j.task),verdict:['correct','close','wrong'].includes(j.verdict)?j.verdict:'',
 table:(Array.isArray(j.table)?j.table:[]).map(r=>({a:clean(r&&r.left),b:clean(r&&r.right)})).filter(r=>r.a||r.b).slice(0,10),
@@ -825,7 +857,7 @@ function tuSend(q){const t=TU;if(t.busy||VC.rec)return;const v=(q||t.draft).trim
 function tuPlay(i,r){talk(tuSay(TU.msgs[i]),r)}
 function tuSound(){S.cfg.tsound=S.cfg.tsound===0?1:0;if(S.cfg.tsound===0)hush();save();const y=scrollY;render();scrollTo(0,y)}
 function tuEnd(){micOff();hush();if(!TU.msgs.some(m=>m.me))return closeL();L='tsum';bump();save();render('pf')}
-const VERD={correct:'✓ Correct',close:'Almost there',wrong:'Not yet, look again'};
+const VERD={correct:'✓ Nice',close:'So close',wrong:'Hmm, not quite'};
 function tutorHTML(){const t=TU,on=S.cfg.tsound!==0;
 const body=t.msgs.map((m,i)=>m.me?`<div class="msg me">${e(m.t)}</div>`:`<div class="vcard tm">${m.verdict?`<span class="verd ${m.verdict}">${VERD[m.verdict]}</span>`:''}
 ${m.text?`<div class=tsay>${rich(m.text)}</div>`:''}
@@ -835,7 +867,7 @@ ${m.task?`<div class=task><small>YOUR TURN</small>${rich(m.task)}</div>`:''}
 <div class=plays><button class=shw onclick="tuPlay(${i})">${I.speak} Listen</button><button class=shw onclick="tuPlay(${i},.65)">🐢 Slow</button></div></div>`).join('');
 const chips=t.over?[]:['I don’t know','Explain it differently','More examples',t.point<t.plan.length?'Next point':'Finish the lesson'];
 return`<div class=vbg></div><div class=vwrap><div class=vtop><button class=vb aria-label="Back" onclick="closeL()">${I.back}</button><span class="vchip cut">${e(t.title||'Your tutor')}</span><button class=vchip onclick="tuSound()" aria-label="Read aloud">${on?'🔊 On':'🔇 Off'}</button><button class="vchip y" onclick="tuEnd()">End</button></div>
-<div class=tbar><div class=tface>${flam(t.busy?'think':t.over?'cheer':'headset',64)}</div><div style="min-width:0;flex:1"><b>${t.plan.length?e(t.plan[t.point-1]||''):'Preparing your lesson'}</b><small class=spst><span class=a>speaking</span><span class=b>${t.busy?'thinking':t.over?'lesson complete':'your turn'}</span></small><div class=pbar>${t.plan.map((p,i)=>`<i class="${i<t.point-1||t.over?'d':i==t.point-1?'c':''}"></i>`).join('')}</div></div></div>
+<div class=tbar><div class=tface>${flam(t.busy?'think':t.over?'cheer':'headset',64)}</div><div style="min-width:0;flex:1"><b>${t.plan.length?e(t.plan[t.point-1]||''):'Preparing your lesson'}</b><small class=spst><span class=a>speaking</span><span class=c>getting my voice…</span><span class=b>${t.busy?'thinking':t.over?'lesson complete':'your turn'}</span></small><div class=pbar>${t.plan.map((p,i)=>`<i class="${i<t.point-1||t.over?'d':i==t.point-1?'c':''}"></i>`).join('')}</div></div></div>
 <div class=thread>${body}${t.busy?'<div class=dots3 style="align-self:flex-start"><i></i><i></i><i></i></div>':''}${t.fail?'<button class="btn retry" onclick="tuRetry()">Try again</button>':''}${t.over?'<button class="btn y retry" onclick="tuEnd()">See the recap</button>':''}</div></div>
 <div class="dock tdock"><div class=qk>${t.busy?'':chips.map(c=>`<button onclick="tuSend('${c}')">${c}</button>`).join('')}</div>
 <div class=comp><textarea id=ci rows=1 aria-label="Your answer" placeholder="${VC.rec?'Listening… tap stop to send':'Answer or ask anything'}" oninput="TU.draft=this.value;grow(this)">${e(t.draft)}</textarea>${micBtn('tu')}<button class=snd aria-label="Send" onclick="tuSend()" ${t.busy?'disabled':''}>${I.arrow}</button></div></div>`}
@@ -1025,7 +1057,7 @@ ${prow(pic('img','var(--mit)','#26D0A3'),'Pictures','Show them in popups',sw(c.p
 ${prow(pic('eye','var(--sut)','#FFD23F'),'Hide in apps',c.skip.length?c.skip.length+' apps hidden':'No apps chosen',chev,'openApps()')}
 ${us?'':`<div class=warn><span>Needs Usage access to know which app is open.</span><button class=mini onclick="Android.askUsage()">Allow</button></div>`}</div>
 
-<h3 class=grp>AI (Gemini)</h3>
+<h3 class=grp>AI (Gemini)</h3><div class=sec><h4>Teacher and character voice</h4><div class=seg><button class="${c.voice!='phone'?'on':''}" onclick="cf('voice','natural')">Natural</button><button class="${c.voice=='phone'?'on':''}" onclick="cf('voice','phone')">Phone</button></div><p class=m style="margin:10px 0 0">Natural uses Gemini voices with your key. It takes a moment longer and has daily limits, then the phone voice takes over.</p></div>
 <div class=box>${prow(pic('key','var(--flt)','#FF9DB9'),'API key',c.key?'Saved on this phone':'Not added yet','')}
 <input type=password aria-label="Gemini API key" placeholder="Paste your Gemini API key" value="${e(c.key||'')}" onchange="cf('key',this.value.trim())">
 <div class=status><span>${c.model?e(c.model.replace('models/','')):'No model chosen yet'}</span><span class=row style="gap:6px"><button class=mini onclick="pickFast()">Fastest</button><button class="mini p" onclick="loadModels()">${(c.models||[]).length?'Refresh':'Load models'}</button></span></div>

@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     }
     override fun onPause() {
         visible = false
+        if (::wv.isInitialized) wv.evaluateJavascript("typeof hush=='function'&&hush()", null)
         micQuiet(); try { tts?.stop() } catch (_: Exception) {}
         super.onPause()
     }
@@ -121,6 +122,7 @@ class MainActivity : Activity() {
         wv = WebView(this); wv.setBackgroundColor(android.graphics.Color.parseColor("#2547E8")); setContentView(wv)
         wv.settings.javaScriptEnabled = true
         wv.settings.domStorageEnabled = true
+        wv.settings.mediaPlaybackRequiresUserGesture = false // lets the AI voice play when it arrives
         wv.settings.textZoom = 100           // keep the designed sizes, whatever the phone font size is
         wv.settings.useWideViewPort = true
         wv.settings.loadWithOverviewMode = true
