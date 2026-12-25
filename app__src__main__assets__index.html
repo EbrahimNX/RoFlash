@@ -304,6 +304,15 @@ body.talk .face .open{display:block;animation:mo .34s steps(1) infinite}body.tal
 .vctl{bottom:0;padding:22px 4px calc(46px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--cod) 30%);gap:10px}.vwrap{padding-bottom:150px}.vctl .end span{background:var(--rd)}.vctl button span{width:44px;height:44px}
 .rpbar{padding-bottom:calc(32px + env(safe-area-inset-bottom))}.dock{padding-bottom:calc(30px + env(safe-area-inset-bottom))}.comp{bottom:calc(30px + env(safe-area-inset-bottom))}.dock .comp{bottom:auto}
 body.full #a{padding-bottom:136px}body.scene .thread{padding-bottom:110px}
+.les{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.les button{border:2px solid var(--ln);background:#fff;border-radius:999px;padding:9px 13px;font-size:12px;font-weight:800}.les button.on{background:var(--sun);border-color:var(--sun)}
+.tbar{display:flex;align-items:center;gap:12px;margin:14px 0}.tface{width:64px;flex:none}.tbar b{display:block;font-size:14px;line-height:1.3}.tbar .spst{display:block;color:rgba(255,255,255,.75)}body.talk .tbar .spst .a{display:inline}.pbar{display:flex;gap:5px;margin-top:6px}.pbar i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.25)}.pbar i.d{background:var(--mi)}.pbar i.c{background:var(--sun)}
+.vwrap .thread{display:flex;flex-direction:column;gap:10px}.tm .tsay{margin-top:0}.tm .verd+.tsay{margin-top:10px}.tm .exs{margin-top:10px}
+.verd{display:inline-block;border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:800;background:var(--sut)}.verd.correct{background:var(--mit);color:#0B6B4F}
+.ttb{width:100%;border-collapse:separate;border-spacing:0 4px;margin-top:8px;font-size:13.5px}.ttb td{background:var(--cr);padding:7px 12px;font-weight:700}.ttb td:first-child{color:var(--mu);border-radius:12px 0 0 12px;width:38%}.ttb td:last-child{border-radius:0 12px 12px 0}
+.task{background:var(--sut);border-radius:18px;padding:11px 14px;margin-top:12px;font-size:14px;font-weight:700;line-height:1.5}.task small{display:block;font-size:10px;letter-spacing:.08em;color:var(--mu);font-weight:800}.task mark{background:#fff}
+.plays{display:flex;gap:18px}button.vchip{border:0;color:#fff;flex:none}button.vchip.y{color:var(--ink)}.vtop .cut{flex:1;text-align:center}
+.tdock{background:linear-gradient(transparent,var(--cod) 26%);color:var(--ink)}.tdock .qk{margin:0 0 6px;padding:2px 0 8px;overflow-x:auto;display:flex;gap:8px}.tdock .qk button{white-space:nowrap}
+body.lesson .vwrap{padding-bottom:40px}body.lesson #a{padding-bottom:170px}
 </style>
 <script>if(screen.width<420)document.querySelector("meta[name=viewport]").content="width=420"</script>
 </head><body class=booting>
@@ -383,7 +392,7 @@ a.after(g);doRender();scrollTo(0,0);
 const o={duration:380,easing:'cubic-bezier(.32,.72,0,1)'};
 g.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:0,transform:`translate3d(${-22*d}%,0,0)`}],{...o,fill:'forwards'}).onfinish=()=>g.remove();
 a.animate([{opacity:0,transform:`translate3d(${28*d}%,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],o)}
-function doRender(m){document.body.classList.toggle('ex',!!(X||QA));document.body.classList.toggle('full',!!(ED||L));document.body.classList.toggle('scene',L=='scene');barFix();$('xp').className='';WS=null;
+function doRender(m){document.body.classList.toggle('ex',!!(X||QA));document.body.classList.toggle('full',!!(ED||L));document.body.classList.toggle('scene',L=='scene');document.body.classList.toggle('lesson',L=='tutor');barFix();$('xp').className='';WS=null;
 $('a').innerHTML=ED?edHTML():X?exHTML():QA?qaHTML():MV?mistHTML():L?({chat:chatHTML,ask:askHTML,rp:rpSetupHTML,scene:rpSceneHTML,sum:rpSumHTML,tset:tsetHTML,tutor:tutorHTML,tsum:tsumHTML}[L])():cur?colHTML():[listHTML,learnHTML,exTab,setHTML][T]();
 const n=S.cols.filter(c=>!c.ex).reduce((a,c)=>a+c.cards.length,0);
 
@@ -577,7 +586,7 @@ try{Android.stopSpeak()}catch(x){}VC.rec=1;VC.for=k;VC.t=setTimeout(vstop,60000)
 async function vstop(){if(!VC.rec)return;VC.rec=0;clearTimeout(VC.t);const k=VC.for;let b='';try{b=Android.micStop()}catch(x){}
 if(!b){render();return toast("I couldn't hear anything. Try again closer to the microphone.",3800)}
 if(k=='rp'){render();return rpTurn(null,{mime:'audio/aac',data:b})}
-if(k=='tu'){render();return tuTurn({mime:'audio/aac',data:b})}
+if(k=='tu'){render();return tuTurn(null,{mime:'audio/aac',data:b})}
 VC.busy=1;render();
 try{const j=await gen('Write down exactly what is said in this recording. The speaker may mix English and Romanian; keep each in its own language, with Romanian diacritics. If there is no speech, use an empty string. Return JSON only: {"text":"..."}',.1,{mime:'audio/aac',data:b});
 const t=txt(j.text);if(!t)toast("I couldn't hear any words. Please try again.",3500);else if(k=='chat')CH.draft=(CH.draft+' '+t).trim();else if(k=='rpt'){if(RP)RP.draft=(RP.draft+' '+t).trim()}else AK.q=(AK.q+' '+t).trim()}catch(er){toast(er.message,4500)}
@@ -753,61 +762,93 @@ function barFix(){if(document.body.classList.contains('booting'))return;const c=
 const waveHTML=()=>`<div class=wave>${[18,34,24,44,30,50,28,40,22,34,18].map((h,i)=>`<i style="height:${h}px;animation-delay:${i*.07}s"></i>`).join('')}</div>`;
 const micBig=(k,busy)=>`<button class="vmic ${VC.rec?'rec':''}" aria-label="${VC.rec?'Stop and send':'Speak'}" onclick="vmic('${k}')" ${busy?'disabled':''}>${ic(VC.rec?'<rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/>':'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',34)}</button>`;
 
-/* ---------- Tutor session ---------- */
-const TOPICS=[['food','Ordering food'],['chat','Greetings and small talk'],['bus','Welcoming a tour group'],['plane','At the airport'],['basket','Shopping and prices'],['star','Words from my collections']];
-let TU=null,TUT='Ordering food',TUC='';
-function tuPick(t){TUT=t;TUC='';render()}
-function tsetHTML(){return`<div class=chd><button class=ib aria-label="Back" onclick="closeL()">${I.back}</button><h2 style="flex:1">Tutor session</h2><button class=lvl onclick="S.cfg.level=LV[(LV.indexOf(level())+1)%4];save();render()">${level()}</button></div>
-<div style="text-align:center"><div class=fl>${flam('headset',150)}</div><p class=m style="margin:6px 0 16px">Five short steps. I explain in English, you repeat and answer in Romanian.</p></div>
-<div class=sec><h4>What shall we practise?</h4><div class=tops>${TOPICS.map(x=>`<button class="${!TUC&&TUT==x[1]?'on':''}" onclick="tuPick('${x[1]}')">${CI[x[0]]?cicon(x[0],22):''}<span>${x[1]}</span></button>`).join('')}</div>
-<input class=own aria-label="Your own topic" placeholder="Or type your own topic" value="${e(TUC)}" oninput="TUC=this.value"></div>
-<button class="btn p big" onclick="tuStart()">Start session</button>`}
-function tuStart(){const topic=TUC.trim()||TUT;if(!aiReady())return;TU={topic,log:[],say:[],phrase:null,heard:'',result:'',done:0,learned:[],busy:0,fail:0,trans:0,over:0,au:null,t0:Date.now()};L='tutor';render('pf');tuTurn(null)}
+/* ---------- Tutor: lessons ---------- */
+const LESSONS=[['Grammar',['Reflexive verbs','Past tense','Subjunctive with să','The definite article','Pronouns: me, you, him','Dative and genitive','Verb conjugation groups']],
+['Words',['Feelings and opinions','Food and cooking','Travel and transport','Words for tour guiding','Words from my collections']],
+['Combinations',['Verbs with prepositions','Everyday expressions','Connecting sentences','Common word pairs']],
+['Street Romanian',['Fillers: păi, mă, adică','Fast-speech shortcuts','Slang and casual talk']]];
+let TU=null,TUT='Plan my next lesson',TUC='';
+function tuPick(t){TUT=t;TUC='';const y=scrollY;render();scrollTo(0,y)}
+function tsetHTML(){const l=S.lesson,b=t=>`<button class="${!TUC&&TUT==t?'on':''}" onclick="tuPick('${t}')">${t}</button>`;
+return`<div class=chd><button class=ib aria-label="Back" onclick="closeL()">${I.back}</button><h2 style="flex:1">Your tutor</h2><button class=lvl onclick="S.cfg.level=LV[(LV.indexOf(level())+1)%4];save();render()">${level()}</button></div>
+<div style="text-align:center"><div class=fl>${flam('headset',120)}</div><p class=m style="margin:4px 0 14px">I explain the logic, show examples, then you build the sentences. Speak or type, and interrupt me with any question.</p></div>
+${l&&l.msgs&&l.msgs.length?`<button class="btn y big" style="margin-bottom:14px" onclick="tuResume()">Continue: ${e(l.title||l.topic)}</button>`:''}
+<div class=sec><div class=les>${b('Plan my next lesson')}</div>${LESSONS.map(g=>`<h4>${g[0]}</h4><div class=les>${g[1].map(b).join('')}</div>`).join('')}
+<input class=own aria-label="Your own topic" placeholder="Or type anything you want to learn" value="${e(TUC)}" oninput="TUC=this.value"></div>
+<div class=rpbar><button class="btn p" onclick="tuStart()">Start lesson</button></div>`}
+const tuNew=topic=>({topic,title:'',plan:[],point:1,msgs:[],draft:'',busy:0,fail:0,over:0,req:null,t0:Date.now()});
+function tuStart(){const topic=TUC.trim()||TUT;if(!aiReady())return;TU=tuNew(topic);L='tutor';render('pf');tuTurn(null)}
+function tuResume(){if(!aiReady())return;TU=Object.assign(tuNew(''),JSON.parse(JSON.stringify(S.lesson)),{busy:0,fail:0,req:null,t0:Date.now()});L='tutor';render('pf');scrollTo(0,document.body.scrollHeight)}
+function tuStore(){const t=TU;S.lesson={topic:t.topic,title:t.title,plan:t.plan,point:t.point,over:t.over,msgs:t.msgs.slice(-30)};
+if(t.title){S.lessons=[t.title+' (reached: '+(t.plan[t.point-1]||t.title)+')',...(S.lessons||[]).filter(x=>!x.startsWith(t.title+' ('))].slice(0,12)}save()}
 function tuPrompt(au){const t=TU,words=t.topic=='Words from my collections'?S.cols.filter(c=>!c.ex).flatMap(c=>c.cards).sort(()=>Math.random()-.5).slice(0,25).map(c=>c.ro+' = '+c.en).join('; '):'';
-return`You are Romingo, a friendly spoken Romanian tutor. The learner is level ${level()} and speaks English. Your words are read aloud.
-Lesson topic: ${t.topic}${words?'\nBuild the lesson from these words the learner saved: '+words:''}
-The lesson has 5 steps, one useful Romanian phrase per step. Steps finished: ${t.done} of 5.
-Phrase the learner is practising now: ${t.phrase?t.phrase.ro:'(none yet)'}
-Recent turns:
-${t.log.slice(-8).join('\n')||'(lesson just started)'}
-${au?'The learner answered in the attached recording (English or Romanian). Write exactly what they said in "heard".':'Start the lesson: greet in one short sentence and teach the first phrase.'}
-Rules: explain in short simple English; use Romanian (with diacritics) only for the phrases being taught. Keep it under 45 words. No asterisks or other formatting. If they attempted the phrase well enough, praise briefly, set "result" to "good" and teach the next phrase. If it was clearly wrong or unclear, say what to fix, set "result" to "retry" and keep the same phrase. If they ask to skip or move on, set "result" to "skip" and teach the next phrase. If they asked a question, answer it, set "result" to "none" and keep the same phrase. If the fifth step is now finished (good or skip), do not teach a new phrase: give a warm one-sentence goodbye.
-Return JSON only: {"heard":"","say":[{"l":"en","t":"English part"},{"l":"ro","t":"Romanian part"}],"phrase":{"ro":"the phrase to say now","en":"its meaning"},"result":"good"|"retry"|"skip"|"none"}
-"say" is everything you say, split in order into English ("en") and Romanian ("ro") pieces.`}
-async function tuTurn(au){const t=TU;if(!t||t.busy)return;t.busy=1;t.fail=0;t.au=au;tuShow();
-try{const j=await gen(tuPrompt(au),.6,au);if(TU!==t)return;
-const heard=au?clean(j.heard):'';if(au&&!heard){t.busy=0;tuShow();return toast("I couldn't hear any words. Please try again.",3500)}
-const say=(Array.isArray(j.say)?j.say:[]).map(p=>({l:p&&p.l=='ro'?'ro':'en',t:clean(p&&p.t)})).filter(p=>p.t);if(!say.length)throw new Error('The AI reply was empty, please try again');
-const res=au&&['good','retry','skip'].includes(j.result)?j.result:'';
-if((res=='good'||res=='skip')&&t.phrase){if(res=='good')t.learned.push(t.phrase);t.done++}
-if(au)t.log.push('Learner: '+heard);t.log.push('You: '+say.map(p=>p.t).join(' '));
-const ph=pairs([j.phrase])[0];t.over=t.done>=5;t.phrase=t.over?null:ph||t.phrase;t.say=say;t.heard=heard;t.result=res;t.busy=0;t.au=null;tuShow();
-if(L=='tutor')talk(say)}
+const hist=t.msgs.slice(-12).map(m=>m.me?'Learner: '+m.t:'Teacher: '+m.text+(m.ex.length?' [examples: '+m.ex.map(x=>x.ro).join(' | ')+']':'')+(m.task?' [task: '+m.task+']':'')).join('\n');
+return`You are Romingo, an expert private Romanian teacher for an English-speaking learner, level ${level()} (moving towards B1). Their weak points: listening, fast natural speech, colloquial Romanian. You TEACH grammar, vocabulary and word combinations. This is a lesson, not a roleplay, and never just "repeat after me".
+Method (Michel Thomas / Language Transfer style):
+- Teach one small piece at a time. Explain WHY it works that way, the logic or pattern, building on what the learner already knows.
+- No bare vocabulary lists and no asking to memorise. Teach words inside combinations and sentences, with their relatives and collocations.
+- After teaching a piece, ask the learner to BUILD a new sentence with it (give it in English; do not reveal the Romanian).
+- Show how people really say it: textbook, everyday spoken and fast street forms when they differ.
+- When the answer has a mistake, say what was right, then lead them back to the logic with a guiding question. Give the answer only after a real attempt or if they ask or don't know.
+- Never ask the same thing more than twice; explain, give the answer and move on.
+- Answer any question they ask, then return to the lesson.
+- Be accurate about forms and stress. Only teach what you are sure of.
+Lesson topic: ${t.topic=='Plan my next lesson'?'choose the most useful next topic yourself, building on earlier lessons':t.topic}${words?'\nBuild it around these saved words: '+words:''}
+Earlier lessons: ${(S.lessons||[]).filter(x=>!t.title||!x.startsWith(t.title+' (')).join('; ')||'none'}
+Plan of this lesson: ${t.plan.join(' / ')||'(not made yet: make 3 to 5 short points)'}
+Current point: ${t.point}
+Conversation:
+${hist||'(start of the lesson)'}
+${au?'The learner\'s latest turn is in the attached recording (English and/or Romanian). Write exactly what they said in "heard".':t.msgs.length?'Reply to the learner\'s last line.':'Start: one sentence of welcome or bridge from earlier lessons, then teach the first piece.'}
+Writing rules: "explain" is plain English, at most 80 words. Wrap EVERY Romanian word or phrase inside "explain" and "task" in **double asterisks**, and nowhere else. If you mention a sentence the learner should say or see, write it out in full; never end with "say:" without the sentence.
+Return JSON only: {"heard":"","title":"short lesson title","plan":["..."],"point":1,"verdict":"correct"|"close"|"wrong"|"","explain":"...","table":[{"left":"eu","right":"mă trezesc"}],"examples":[{"ro":"...","en":"...","note":"textbook"|"spoken"|"street"|""}],"task":"the one thing you ask the learner to do now","done":false}
+"table" only when a conjugation or pattern table helps, otherwise []. 0 to 3 examples. "verdict" judges their attempt at your last task, otherwise "". After the last point set "done" true, give a short natural dialogue as examples, and make "task" empty.`}
+const tuSay=m=>{const seg=s=>String(s||'').split('**').map((x,i)=>({l:i%2?'ro':'en',t:x})).filter(p=>/[\p{L}\p{N}]/u.test(p.t));return[...seg(m.text),...m.ex.map(x=>({l:'ro',t:x.ro})),...seg(m.task)]};
+async function tuTurn(q,au){const t=TU;if(!t||t.busy)return;t.busy=1;t.fail=0;t.req=au||null;
+if(q)t.msgs.push({me:1,t:q});tuShow();
+try{const j=await gen(tuPrompt(au),.5,au);if(TU!==t)return;
+let mine=null;if(au){const h=clean(j.heard);if(!h){t.busy=0;tuShow();return toast("I couldn't hear any words. Please try again.",3500)}mine={me:1,t:h}}
+const m={me:0,text:txt(j.explain),task:j.done?'':txt(j.task),verdict:['correct','close','wrong'].includes(j.verdict)?j.verdict:'',
+table:(Array.isArray(j.table)?j.table:[]).map(r=>({a:clean(r&&r.left),b:clean(r&&r.right)})).filter(r=>r.a||r.b).slice(0,10),
+ex:(Array.isArray(j.examples)?j.examples:[]).filter(x=>x&&txt(x.ro)).slice(0,6).map(x=>({ro:clean(x.ro),en:clean(x.en)+(txt(x.note)?' · '+clean(x.note):'')}))};
+if(!m.text&&!m.task)throw new Error('The AI reply was empty, please try again');
+if(mine)t.msgs.push(mine);
+if(!t.title)t.title=clean(j.title)||t.topic;if(!t.plan.length&&Array.isArray(j.plan))t.plan=j.plan.map(clean).filter(Boolean).slice(0,5);
+const p=Math.round(+j.point);if(p>=1)t.point=Math.min(p,t.plan.length||1);
+t.msgs.push(m);t.over=j.done?1:0;t.busy=0;t.req=null;tuStore();tuShow();
+if(L=='tutor'&&S.cfg.tsound!==0)talk(tuSay(m))}
 catch(er){if(TU!==t)return;t.busy=0;t.fail=1;toast(er.message,4500);tuShow()}}
-function tuShow(){if(L=='tutor')render()}
-function tuSlow(){if(TU.phrase)talk([{l:'ro',t:TU.phrase.ro}],.6)}
-function tuRepeat(){talk(TU.say)}
-function tuEnd(){micOff();hush();if(!TU.log.some(x=>x.startsWith('Learner')))return closeL();L='tsum';bump();save();render('pf')}
-const mmss=()=>{const s=Math.floor((Date.now()-TU.t0)/1000);return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-setInterval(()=>{const x=document.getElementById('tmr');if(x&&TU)x.textContent=mmss()},1000);
-function tutorHTML(){const t=TU,res={good:['Well said!','ok'],retry:['Try it once more','no'],skip:['Skipped','']}[t.result];
-return`<div class=vbg></div><div class=vwrap><div class=vtop><button class=vb aria-label="Back" onclick="closeL()">${I.back}</button><span class="vchip cut">${e(t.topic)} · <span id=tmr>${mmss()}</span></span><span class="vchip y">${Math.min(t.done+1,5)} / 5</span></div>
-<div class="tmas ${t.busy?'think':''}"><i></i><i></i><div class=fl>${flam(t.busy?'think':t.over?'cheer':'headset',150)}</div></div>
-<div class=vcard><div class=row style="gap:8px"><span class=who style="background:var(--cot);color:var(--co)">Romingo</span><small class=spst><span class=a>speaking</span><span class=b>${t.busy?'thinking':'your turn'}</span></small></div>
-${t.busy?'<div class=dots3 style="padding:14px 0;box-shadow:none"><i></i><i></i><i></i></div>':`<div class=tsay>${t.say.map(p=>p.l=='ro'?`<mark>${e(p.t)}</mark>`:e(p.t)).join(' ')||'…'}</div>`}
-${t.trans&&t.phrase&&!t.busy?`<div class=en><b>${e(t.phrase.ro)}</b><br>${e(t.phrase.en)}</div>`:''}
-${t.fail?'<button class=mini style="margin-top:8px" onclick="tuTurn(TU.au)">Try again</button>':''}</div>
-${t.heard?`<div class=vyou><small>YOU SAID${res?` · <em class="${res[1]}">${res[0]}</em>`:''}</small><div>${e(t.heard)}</div></div>`:''}
-${VC.rec?waveHTML():`<p class=vhelp>${t.busy?'One moment…':t.over?'Lesson complete. Tap End to see your phrases.':'Tap the microphone, speak, then tap again to send'}</p>`}
-<div class=vctl><button onclick="tuSlow()" ${t.phrase?'':'disabled'}><span>🐢</span>Slow</button><button onclick="tuRepeat()" ${t.say.length?'':'disabled'}><span>↻</span>Repeat</button>${micBig('tu',t.busy||t.over)}<button onclick="TU.trans=!TU.trans;render()" class="${t.trans?'on':''}"><span>EN</span>Translate</button><button class=end onclick="tuEnd()"><span>✕</span>End</button></div></div>`}
-function tsumHTML(){const t=TU;return`<div style="text-align:center"><div class=fl>${flam('cheer',140)}</div><h1 style="margin:0">Session done!</h1><p class=m>${t.learned.length} phrase${t.learned.length==1?'':'s'} practised · ${mmss()}</p></div>
-<div class=sec><h4>Your phrases</h4>${exHTMLi(t.learned)||'<p class=m style="margin:0">No phrases completed this time.</p>'}${t.learned.length?'<button class=btn style="margin-top:12px" onclick="tuKeep()">Save to my notes</button>':''}</div>
-<div class=row><button class=btn style="flex:1" onclick="closeL()">Other topic</button><button class="btn p" style="flex:1" onclick="tuStart()">Again</button></div>`}
-function tuKeep(){keep({title:'Lesson: '+TU.topic,body:'Phrases from your tutor session.',ex:TU.learned})}
+function tuRetry(){tuTurn(null,TU.req)}
+function tuShow(){if(L!='tutor')return;render();const a=document.querySelectorAll('.tm'),m=TU.msgs[TU.msgs.length-1];
+if(!TU.busy&&!TU.fail&&m&&!m.me&&a.length){const el=a[a.length-1];scrollTo(0,el.getBoundingClientRect().top+scrollY-12)}else scrollTo(0,document.body.scrollHeight)}
+function tuSend(q){const t=TU;if(t.busy||VC.rec)return;const v=(q||t.draft).trim();if(!v)return;if(!q)t.draft='';hush();tuTurn(v)}
+function tuPlay(i,r){talk(tuSay(TU.msgs[i]),r)}
+function tuSound(){S.cfg.tsound=S.cfg.tsound===0?1:0;if(S.cfg.tsound===0)hush();save();const y=scrollY;render();scrollTo(0,y)}
+function tuEnd(){micOff();hush();if(!TU.msgs.some(m=>m.me))return closeL();L='tsum';bump();save();render('pf')}
+const VERD={correct:'✓ Correct',close:'Almost there',wrong:'Not yet, look again'};
+function tutorHTML(){const t=TU,on=S.cfg.tsound!==0;
+const body=t.msgs.map((m,i)=>m.me?`<div class="msg me">${e(m.t)}</div>`:`<div class="vcard tm">${m.verdict?`<span class="verd ${m.verdict}">${VERD[m.verdict]}</span>`:''}
+${m.text?`<div class=tsay>${rich(m.text)}</div>`:''}
+${m.table.length?`<table class=ttb>${m.table.map(r=>`<tr><td>${e(r.a)}</td><td>${e(r.b)}</td></tr>`).join('')}</table>`:''}
+${exHTMLi(m.ex)}
+${m.task?`<div class=task><small>YOUR TURN</small>${rich(m.task)}</div>`:''}
+<div class=plays><button class=shw onclick="tuPlay(${i})">${I.speak} Listen</button><button class=shw onclick="tuPlay(${i},.65)">🐢 Slow</button></div></div>`).join('');
+const chips=t.over?[]:['I don’t know','Explain it differently','More examples',t.point<t.plan.length?'Next point':'Finish the lesson'];
+return`<div class=vbg></div><div class=vwrap><div class=vtop><button class=vb aria-label="Back" onclick="closeL()">${I.back}</button><span class="vchip cut">${e(t.title||'Your tutor')}</span><button class=vchip onclick="tuSound()" aria-label="Read aloud">${on?'🔊 On':'🔇 Off'}</button><button class="vchip y" onclick="tuEnd()">End</button></div>
+<div class=tbar><div class=tface>${flam(t.busy?'think':t.over?'cheer':'headset',64)}</div><div style="min-width:0;flex:1"><b>${t.plan.length?e(t.plan[t.point-1]||''):'Preparing your lesson'}</b><small class=spst><span class=a>speaking</span><span class=b>${t.busy?'thinking':t.over?'lesson complete':'your turn'}</span></small><div class=pbar>${t.plan.map((p,i)=>`<i class="${i<t.point-1||t.over?'d':i==t.point-1?'c':''}"></i>`).join('')}</div></div></div>
+<div class=thread>${body}${t.busy?'<div class=dots3 style="align-self:flex-start"><i></i><i></i><i></i></div>':''}${t.fail?'<button class="btn retry" onclick="tuRetry()">Try again</button>':''}${t.over?'<button class="btn y retry" onclick="tuEnd()">See the recap</button>':''}</div></div>
+<div class="dock tdock"><div class=qk>${t.busy?'':chips.map(c=>`<button onclick="tuSend('${c}')">${c}</button>`).join('')}</div>
+<div class=comp><textarea id=ci rows=1 aria-label="Your answer" placeholder="${VC.rec?'Listening… tap stop to send':'Answer or ask anything'}" oninput="TU.draft=this.value;grow(this)">${e(t.draft)}</textarea>${micBtn('tu')}<button class=snd aria-label="Send" onclick="tuSend()" ${t.busy?'disabled':''}>${I.arrow}</button></div></div>`}
+const tuAll=()=>{const seen=new Set;return TU.msgs.flatMap(m=>m.me?[]:m.ex).filter(x=>!seen.has(x.ro)&&seen.add(x.ro))};
+function tsumHTML(){const t=TU,ex=tuAll().slice(-12);return`<div style="text-align:center"><div class=fl>${flam('cheer',130)}</div><h1 style="margin:0">${e(t.title||'Lesson')}</h1><p class=m>${t.over?'Lesson complete':'Saved. You can continue it later.'}</p></div>
+${t.plan.length?`<div class=sec><h4>This lesson</h4>${t.plan.map((p,i)=>`<div class="goal ${i<t.point-1||t.over?'on':''}"><button disabled>${i<t.point-1||t.over?I.tick:''}</button><span>${e(p)}</span></div>`).join('')}</div>`:''}
+${ex.length?`<div class=sec><h4>Sentences from the lesson</h4>${exHTMLi(ex)}<button class=btn style="margin-top:12px" onclick="tuKeep()">Save to my notes</button></div>`:''}
+<div class=row><button class=btn style="flex:1" onclick="closeL()">New lesson</button><button class="btn p" style="flex:1" onclick="tuResume()">Keep going</button></div>`}
+function tuKeep(){keep({title:'Lesson: '+TU.title,body:TU.plan.join(' · '),ex:tuAll().slice(-12)})}
 const soon=t=>toast(t+' arrives in the next update',2600);
 function learnHTML(){const tile=(n,bg,fg,art,t,d,name,open)=>`<div class="tile u" style="--i:${n};background:${bg};color:${fg}" onclick="${open?`openL('${open}')`:`soon('${name}')`}"><div class=row style="justify-content:space-between;align-items:flex-start"><span class=fl style="animation-delay:${n*.3}s">${svg(art,58)}</span>${open?'':'<span class=tag style="background:#fff">SOON</span>'}</div><div><b>${t}</b><small>${d}</small></div></div>`;
 return`<div class="mas fl">${flam('headset',100)}</div><div class="hd" style="--i:0;padding-right:96px"><h1 style="margin:0;line-height:1.15">Learn with Romingo</h1><div class=sub>Talk, play and ask. I explain in English.</div></div><div class=tiles>`+
-tile(1,'var(--co)','#fff','<path d="M12 36a20 20 0 0 1 40 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="6" y="34" width="11" height="19" rx="5.5" fill="#fff"/><rect x="47" y="34" width="11" height="19" rx="5.5" fill="#fff"/><path d="M52 52c0 8-10 8-18 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="33" cy="60" r="3.5" fill="#FFD23F"/>','Tutor session','Talk it through by voice. I teach, you speak.','Tutor session','tset')+
+tile(1,'var(--co)','#fff','<path d="M12 36a20 20 0 0 1 40 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="6" y="34" width="11" height="19" rx="5.5" fill="#fff"/><rect x="47" y="34" width="11" height="19" rx="5.5" fill="#fff"/><path d="M52 52c0 8-10 8-18 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="33" cy="60" r="3.5" fill="#FFD23F"/>','Tutor session','Grammar, words and real speech, taught step by step.','Tutor session','tset')+
 tile(2,'var(--flt)','var(--ink)',ART[4][1],'Roleplay','Order dinner, check in, guide a group.','Roleplay','rp')+
 tile(3,'var(--sun)','var(--ink)','<path d="M7 10h50a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H26L12 58V46H7a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="#1B1840"/><g fill="#FFD23F"><circle cx="20" cy="28" r="4"/><circle cx="32" cy="28" r="4"/><circle cx="44" cy="28" r="4"/></g>','Chat','Ask anything, get examples and quizzes.','Chat','chat')+
 tile(4,'var(--mi)','var(--ink)','<circle cx="32" cy="32" r="26" fill="#1B1840"/><path d="M24 25a8 8 0 1 1 11 7c-3 2-3 4-3 7" stroke="#26D0A3" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="48" r="3.5" fill="#26D0A3"/>','Ask a question','Written answers that explain why.','Ask a question','ask')+
