@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import android.media.MediaRecorder
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.io.File
 import java.util.Locale
 import android.content.Intent
@@ -25,7 +26,7 @@ class MainActivity : Activity() {
     private var recFile: File? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
-    private var pendSpeak: String? = null
+    private var pendSpeak: (() -> Unit)? = null
 
     companion object { @Volatile var visible = false }
     override fun onResume() {
@@ -41,6 +42,61 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         micQuiet(); try { tts?.shutdown() } catch (_: Exception) {}
         super.onDestroy()
+    }
+
+    private fun talkEnded() {
+        runOnUiThread { wv.evaluateJavascript("typeof ttsDone=='function'&&ttsDone()", null) }
+    }
+
+    // speaks a list of (language, text) pieces one after another, "ro" or "en"
+    private fun say(parts: List<Pair<String, String>>, rate: Float, pitch: Float) {
+        runOnUiThread {
+            if (tts == null) {
+                pendSpeak = { play(parts, rate, pitch) }
+                tts = TextToSpeech(applicationContext) { st ->
+                    runOnUiThread {
+                        if (st == TextToSpeech.SUCCESS) {
+                            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                                override fun onStart(utteranceId: String?) {}
+                                override fun onDone(utteranceId: String?) { if (utteranceId == "end") talkEnded() }
+                                @Deprecated("Deprecated in Java")
+                                override fun onError(utteranceId: String?) { talkEnded() }
+                            })
+                            ttsReady = true
+                            pendSpeak?.invoke()
+                        } else talkEnded()
+                        pendSpeak = null
+                    }
+                }
+            } else if (ttsReady) play(parts, rate, pitch)
+            else pendSpeak = { play(parts, rate, pitch) }
+        }
+    }
+
+    private fun play(parts: List<Pair<String, String>>, rate: Float, pitch: Float) {
+        val t = tts ?: return
+        t.stop()
+        t.setSpeechRate(rate)
+        t.setPitch(pitch)
+        var warned = false
+        var mode = TextToSpeech.QUEUE_FLUSH
+        val english = Locale.US
+        val romanian = Locale("ro", "RO")
+        for (i in parts.indices) {
+            val lang = parts[i].first
+            var voice = romanian
+            if (lang == "en") voice = english
+            val result = t.setLanguage(voice)
+            var id = "p" + i
+            if (i == parts.size - 1) id = "end"
+            if (result >= 0) {
+                t.speak(parts[i].second, mode, null, id)
+                mode = TextToSpeech.QUEUE_ADD
+            } else if (lang != "en" && !warned) {
+                warned = true
+                wv.evaluateJavascript("toast('Romanian voice is not installed. Add it in your phone text-to-speech settings.',4500)", null)
+            }
+        }
     }
 
     private fun micQuiet() {
@@ -191,23 +247,13 @@ class MainActivity : Activity() {
             } catch (e: Exception) { try { r.release() } catch (_: Exception) {}; "" }
         }
         @JavascriptInterface fun micCancel() { micQuiet() }
-        @JavascriptInterface fun speak(text: String) {
-            runOnUiThread {
-                val warn = "toast('Romanian voice is not installed. Add it in your phone text-to-speech settings.',4500)"
-                if (tts == null) {
-                    pendSpeak = text
-                    tts = TextToSpeech(applicationContext) { st ->
-                        if (st == TextToSpeech.SUCCESS) {
-                            val r = tts?.setLanguage(Locale("ro", "RO"))
-                            ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
-                            if (ttsReady) pendSpeak?.let { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "q") }
-                            else wv.evaluateJavascript(warn, null)
-                        }
-                        pendSpeak = null
-                    }
-                } else if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "q")
-                else wv.evaluateJavascript(warn, null)
-            }
+        @JavascriptInterface fun speak(text: String) { say(listOf("ro" to text), 1f, 1f) }
+        @JavascriptInterface fun speakParts(json: String, rate: Float, pitch: Float) {
+            val parts = runCatching {
+                val a = org.json.JSONArray(json)
+                (0 until a.length()).map { i -> a.getJSONObject(i).let { it.getString("l") to it.getString("t") } }
+            }.getOrDefault(emptyList())
+            if (parts.isNotEmpty()) say(parts, rate, pitch)
         }
         @JavascriptInterface fun stopSpeak() { runOnUiThread { try { tts?.stop() } catch (_: Exception) {} } }
         @JavascriptInterface fun canOverlay() = Settings.canDrawOverlays(this@MainActivity)

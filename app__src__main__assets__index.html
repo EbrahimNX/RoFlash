@@ -286,6 +286,24 @@ body.scene .thread{padding-bottom:96px}
 .wave{display:flex;justify-content:center;align-items:center;gap:5px;height:50px;margin:6px 0}.wave i{width:6px;border-radius:3px;background:var(--sun);animation:bar .9s ease-in-out infinite}@keyframes bar{50%{transform:scaleY(.3)}}
 .vctl{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:12px;z-index:6}.vctl button{border:0;background:0;color:#fff;font-size:10.5px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;min-width:48px}.vctl button span{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:15px;color:#fff}.vctl button.on span{background:var(--sun);color:var(--ink)}.vctl button:disabled{opacity:.4}
 .vctl .vmic{width:80px;height:80px;border-radius:50%;background:var(--fl);justify-content:center;box-shadow:0 7px 0 var(--fld)}.vctl .vmic.rec{background:var(--sun);color:var(--ink);box-shadow:0 0 0 12px rgba(255,210,63,.25)}
+/* v7 portraits + tutor */
+.face{display:block;border-radius:50%}.face .open{display:none}.face .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+body.talk .face .open{display:block;animation:mo .34s steps(1) infinite}body.talk .face .shut{animation:mc .34s steps(1) infinite}@keyframes mo{50%{opacity:0}}@keyframes mc{0%{opacity:0}50%{opacity:1}}
+.vav{height:124px;margin:16px 0 10px}.vav i{width:124px;height:124px}.vav span{width:124px;height:124px;background:#fff}
+.avs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.avs button{border:3px solid transparent;background:none;border-radius:50%;padding:2px;flex:none}.avs button.on{border-color:var(--co)}
+.them{gap:8px;align-items:flex-start}.them>.face{flex:none;margin-top:4px}.them .msg{max-width:84%}
+.vart{height:112px}
+.tmas{position:relative;display:flex;justify-content:center;height:176px;margin:14px 0 8px}.tmas i{position:absolute;top:12px;width:150px;height:150px;border-radius:50%;border:3px solid rgba(255,255,255,.45);animation:ring 2.4s ease-out infinite}.tmas i+i{animation-delay:1.2s}.tmas .fl{position:relative}
+.spst{font-size:11px;font-weight:700;color:var(--mu)}.spst .a{display:none}body.talk .spst .a{display:inline}body.talk .spst .b{display:none}
+.tsay{font-size:15px;line-height:1.6;margin-top:8px;font-weight:600}.tsay mark{background:var(--sut);border-radius:8px;padding:1px 6px;font-weight:800;-webkit-box-decoration-break:clone}
+.vyou em{font-style:normal;color:var(--sun)}.vyou em.ok{color:var(--mi)}
+.vchip.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tops{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tops button{border:2px solid var(--ln);background:#fff;border-radius:20px;padding:12px;font-size:12.5px;font-weight:800;text-align:left;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 0 var(--ln);--a2:var(--sun)}.tops button.on{background:var(--sun);border-color:var(--sun);box-shadow:0 4px 0 #C79A0C;--a2:#fff}
+.own{width:100%;margin-top:14px;border:2px dashed #AFBDF5;border-radius:16px;padding:12px 14px;font-size:13px;outline:0;background:#fff}
+/* lift bottom controls off the screen edge */
+.vctl{bottom:0;padding:22px 4px calc(46px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--cod) 30%);gap:10px}.vwrap{padding-bottom:150px}.vctl .end span{background:var(--rd)}.vctl button span{width:44px;height:44px}
+.rpbar{padding-bottom:calc(32px + env(safe-area-inset-bottom))}.dock{padding-bottom:calc(30px + env(safe-area-inset-bottom))}.comp{bottom:calc(30px + env(safe-area-inset-bottom))}.dock .comp{bottom:auto}
+body.full #a{padding-bottom:136px}body.scene .thread{padding-bottom:110px}
 </style>
 <script>if(screen.width<420)document.querySelector("meta[name=viewport]").content="width=420"</script>
 </head><body class=booting>
@@ -325,7 +343,7 @@ function splash(){const d=$('sp'),c=['#FFD23F','#D42A47','#FF5C8A'],o=['left:0;t
 d.innerHTML=`<div class=bl style="left:-90px;top:-70px;width:300px;height:300px;background:var(--cod)"></div><div class=bl style="right:-110px;bottom:-60px;width:340px;height:340px;background:var(--fld);animation-delay:.6s"></div><div class=mid><div class=hold><div class=orb>${c.map((x,i)=>`<i style="background:${x};${o[i]}"></i>`).join('')}</div><div class=disc><div style="margin-top:12px">${flam('cheer',172)}</div></div></div><div class=name>${[...'Romingo'].map((l,i)=>`<span style="animation-delay:${.55+i*.07}s">${l}</span>`).join('')}</div><div class=tl>Vorbește româna cu zâmbetul pe buze</div><div class=flag>${['#4D6BFF','#FFD23F','#D42A47'].map((x,i)=>`<i style="background:${x};animation-delay:${1.5+i*.15}s"></i>`).join('')}</div></div><div class=dots><i></i><i style="animation-delay:.2s"></i><i style="animation-delay:.4s"></i></div>`;
 try{Android.bars('#2547E8')}catch(x){}
 const play=()=>{requestAnimationFrame(()=>requestAnimationFrame(()=>{d.classList.add('go');
-setTimeout(()=>{document.body.classList.remove('booting');try{Android.bars('#F2F5FF')}catch(x){}render('pu');d.classList.add('out')},3400);
+setTimeout(()=>{document.body.classList.remove('booting');try{Android.bars('#F2F5FF')}catch(x){}BAR='';render('pu');d.classList.add('out')},3400);
 setTimeout(()=>{d.style.display='none';mergeResults();qFill();try{Android.qaEnsure()}catch(x){}},3950)}))};
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(play,120))}
 const PC=['#FFFFFF','#FFE0EA','#FFF1BF','#D2F6EB','#E3E9FF','#FFD9C7','#FF5C8A','#FFD23F','#26D0A3','#4FC3F7','#2547E8','#D42A47','#1B1840'];
@@ -365,8 +383,8 @@ a.after(g);doRender();scrollTo(0,0);
 const o={duration:380,easing:'cubic-bezier(.32,.72,0,1)'};
 g.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:0,transform:`translate3d(${-22*d}%,0,0)`}],{...o,fill:'forwards'}).onfinish=()=>g.remove();
 a.animate([{opacity:0,transform:`translate3d(${28*d}%,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],o)}
-function doRender(m){document.body.classList.toggle('ex',!!(X||QA));document.body.classList.toggle('full',!!(ED||L));document.body.classList.toggle('scene',L=='scene');$('xp').className='';WS=null;
-$('a').innerHTML=ED?edHTML():X?exHTML():QA?qaHTML():MV?mistHTML():L?({chat:chatHTML,ask:askHTML,rp:rpSetupHTML,scene:rpSceneHTML,sum:rpSumHTML}[L])():cur?colHTML():[listHTML,learnHTML,exTab,setHTML][T]();
+function doRender(m){document.body.classList.toggle('ex',!!(X||QA));document.body.classList.toggle('full',!!(ED||L));document.body.classList.toggle('scene',L=='scene');barFix();$('xp').className='';WS=null;
+$('a').innerHTML=ED?edHTML():X?exHTML():QA?qaHTML():MV?mistHTML():L?({chat:chatHTML,ask:askHTML,rp:rpSetupHTML,scene:rpSceneHTML,sum:rpSumHTML,tset:tsetHTML,tutor:tutorHTML,tsum:tsumHTML}[L])():cur?colHTML():[listHTML,learnHTML,exTab,setHTML][T]();
 const n=S.cols.filter(c=>!c.ex).reduce((a,c)=>a+c.cards.length,0);
 
 $('ind').style.transform=`translateX(${T*50}%)`;document.querySelectorAll('#nv button').forEach((b,i)=>b.classList.toggle('on',i==T));
@@ -549,16 +567,17 @@ const bare=s=>String(s||'').replace(/\*\*/g,'');
 function myWords(){const w=S.cols.flatMap(c=>c.cards).map(k=>k.ro);return w.length?`\nWords the learner is studying (use them when they fit naturally): ${shuffle(w).slice(0,20).join(', ')}`:''}
 const persona=()=>`You are Romingo, a warm and precise Romanian tutor. The learner speaks English and Arabic and is at level ${level()} in Romanian. Explain in simple English suited to ${level()}. Write correct Romanian with diacritics (ă â î ș ț). Be accurate: if you are not sure about something, say so.${myWords()}`;
 function openL(k){L=k;CH.fail=0;render('pf')}
-function closeL(){micOff();try{Android.stopSpeak()}catch(x){}L=(L=='scene'||L=='sum')?'rp':null;render('pb')}
+function closeL(){micOff();hush();L=(L=='scene'||L=='sum')?'rp':(L=='tutor'||L=='tsum')?'tset':null;render('pb')}
 
 /* voice typing: record, let the AI write down what was said, put it in the box for checking */
 function micOff(){if(VC.rec){VC.rec=0;try{Android.micCancel()}catch(x){}}clearTimeout(VC.t)}
-function vmic(k){if(VC.busy)return;if(VC.rec)return vstop();if(!aiReady())return;try{Android.stopSpeak()}catch(x){}let r='';try{r=Android.micStart()}catch(x){return toast('Voice is not available here')}
+function vmic(k){if(VC.busy)return;if(VC.rec)return vstop();if(!aiReady())return;hush();let r='';try{r=Android.micStart()}catch(x){return toast('Voice is not available here')}
 if(r=='perm'){VC.want=k;return}if(r!='ok')return toast('Could not start the microphone',4000);
 try{Android.stopSpeak()}catch(x){}VC.rec=1;VC.for=k;VC.t=setTimeout(vstop,60000);render()}
 async function vstop(){if(!VC.rec)return;VC.rec=0;clearTimeout(VC.t);const k=VC.for;let b='';try{b=Android.micStop()}catch(x){}
 if(!b){render();return toast("I couldn't hear anything. Try again closer to the microphone.",3800)}
 if(k=='rp'){render();return rpTurn(null,{mime:'audio/aac',data:b})}
+if(k=='tu'){render();return tuTurn({mime:'audio/aac',data:b})}
 VC.busy=1;render();
 try{const j=await gen('Write down exactly what is said in this recording. The speaker may mix English and Romanian; keep each in its own language, with Romanian diacritics. If there is no speech, use an empty string. Return JSON only: {"text":"..."}',.1,{mime:'audio/aac',data:b});
 const t=txt(j.text);if(!t)toast("I couldn't hear any words. Please try again.",3500);else if(k=='chat')CH.draft=(CH.draft+' '+t).trim();else if(k=='rpt'){if(RP)RP.draft=(RP.draft+' '+t).trim()}else AK.q=(AK.q+' '+t).trim()}catch(er){toast(er.message,4500)}
@@ -615,21 +634,21 @@ const P=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,R=(x,y,w
 const man=(x,y,c,sk='#F4B58A')=>R(x-20,y,40,62,c,18)+P(x,y-18,17,sk)+D(`M${x-17} ${y-22}q17-24 34 0`,'#1B1840')+P(x-6,y-18,2,'#1B1840')+P(x+6,y-18,2,'#1B1840')+D(`M${x-6} ${y-10}q6 5 12 0`,0,'#1B1840',2.5);
 const scene=(bg,d)=>`<svg viewBox="0 0 350 170" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${R(0,0,350,170,bg)}${d}</svg>`;
 const SC=[
-{k:'dinner',n:'Dinner',t:'Dinner for two',d:'Book a table, order, ask for the bill',ic:'food',you:'A hungry guest',who:'Andrei, the waiter',goals:['Say you have a reservation','Order food and drinks','Ask for the bill'],
+{k:'dinner',av:'m1',n:'Dinner',t:'Dinner for two',d:'Book a table, order, ask for the bill',ic:'food',you:'A hungry guest',who:'Andrei, the waiter',goals:['Say you have a reservation','Order food and drinks','Ask for the bill'],
 art:scene('#FFE0EA',R(0,120,350,50,'#D9306A')+D('M58 0v28',0,'#1B1840',3)+D('M36 46q22-30 44 0z','#FFD23F')+man(262,78,'#1B1840')+R(92,104,150,12,'#FFF8EE',6)+R(160,116,14,54,'#1B1840')+P(128,98,15,'#fff')+P(128,96,7,'#FF5C8A')+P(204,98,15,'#fff')+P(204,96,7,'#26D0A3')+R(163,74,8,30,'#2547E8',3)+D('M167 70q-6-8 0-14 6 6 0 14z','#FFD23F'))},
-{k:'airport',n:'Airport',t:'At the airport',d:'Check in, drop bags, find the gate',ic:'plane',you:'A passenger',who:'Maria, at check-in',goals:['Check in for your flight','Ask about your luggage','Find your gate'],
+{k:'airport',av:'w1',n:'Airport',t:'At the airport',d:'Check in, drop bags, find the gate',ic:'plane',you:'A passenger',who:'Maria, at check-in',goals:['Check in for your flight','Ask about your luggage','Find your gate'],
 art:scene('#E3E9FF',R(0,126,350,44,'#1B33B5')+R(20,18,190,78,'#BFD0FF',14)+D('M44 66l96-28q22-4 14 8l-30 18-12 26-10-2 2-20-30 8-14-8z','#2547E8')+man(276,80,'#2547E8')+R(236,108,100,26,'#FFD23F',8)+R(60,96,44,44,'#FF5C8A',10)+D('M72 96v-12h20v12',0,'#1B1840')+P(68,144,5,'#1B1840')+P(96,144,5,'#1B1840'))},
-{k:'hotel',n:'Hotel',t:'Hotel check-in',d:'Get your room and ask about breakfast',ic:'bed',you:'A hotel guest',who:'Elena, the receptionist',goals:['Give your booking name','Ask about breakfast','Report a problem in your room'],
+{k:'hotel',av:'w2',n:'Hotel',t:'Hotel check-in',d:'Get your room and ask about breakfast',ic:'bed',you:'A hotel guest',who:'Elena, the receptionist',goals:['Give your booking name','Ask about breakfast','Report a problem in your room'],
 art:scene('#FFF1BF',R(0,128,350,42,'#1B1840')+[40,82,124].map(x=>R(x,24,30,40,'#fff',8)+P(x+15,44,6,'#FFD23F')).join('')+man(246,76,'#2547E8','#E8A77C')+R(178,108,150,30,'#FF5C8A',10)+D('M196 108a14 14 0 0 1 28 0z','#FFD23F')+P(210,92,4,'#1B1840')+P(70,112,18,'#26D0A3')+R(60,122,20,22,'#D9306A',4))},
-{k:'market',n:'Market',t:'At the market',d:'Ask prices, choose, pay',ic:'basket',you:'A shopper',who:'Gheorghe, the seller',goals:['Ask how much something costs','Buy two things','Pay and say goodbye'],
+{k:'market',av:'m2',n:'Market',t:'At the market',d:'Ask prices, choose, pay',ic:'basket',you:'A shopper',who:'Gheorghe, the seller',goals:['Ask how much something costs','Buy two things','Pay and say goodbye'],
 art:scene('#D2F6EB',R(0,130,350,40,'#0E8F6C')+man(190,90,'#1B1840','#E8A77C')+D('M70 20h240l-14 30H84z','#D42A47')+[84,140,196,252].map(x=>D(`M${x} 50q14 22 28 0z`,'#FFF8EE')).join('')+R(84,96,212,42,'#FFD23F',8)+[104,124,144].map(x=>P(x,94,11,'#D42A47')).join('')+[226,248,270].map(x=>P(x,94,11,'#FF9F43')).join(''))},
-{k:'tour',n:'Tour group',t:'Guiding your group',d:'Welcome guests and explain the plan',ic:'bus',you:'The tour leader',who:'Ioana, a guest',goals:['Welcome your group','Explain the meeting time','Answer a guest’s question'],
+{k:'tour',av:'w3',n:'Tour group',t:'Guiding your group',d:'Welcome guests and explain the plan',ic:'bus',you:'The tour leader',who:'Ioana, a guest',goals:['Welcome your group','Explain the meeting time','Answer a guest’s question'],
 art:scene('#CFE9FF',P(304,34,22,'#FFD23F')+D('M0 130q90-40 180 0t170-6v46H0z','#F4C77B')+R(28,66,150,66,'#2547E8',18)+[42,82,122].map(x=>R(x,78,30,24,'#fff',7)).join('')+P(62,134,13,'#1B1840')+P(146,134,13,'#1B1840')+man(238,88,'#FF5C8A')+man(290,94,'#26D0A3','#E8A77C'))},
-{k:'own',n:'Your own',t:'Your own scene',d:'Describe any situation you want to practise',ic:'star',you:'Me',who:'The other person',goals:[],
+{k:'own',av:'m3',n:'Your own',t:'Your own scene',d:'Describe any situation you want to practise',ic:'star',you:'Me',who:'The other person',goals:[],
 art:scene('#ECE6FF',R(0,130,350,40,'#7B5CF0')+R(96,26,158,74,'#fff',22)+D('M130 98l-8 24 30-24z','#fff')+[140,175,210].map((x,i)=>P(x,63,10,['#FF5C8A','#FFD23F','#26D0A3'][i])).join('')+man(52,88,'#2547E8')+man(298,88,'#FF5C8A','#E8A77C'))}];
 let RP=null,RPS='dinner';
 const sc=()=>SC.find(x=>x.k==RPS)||SC[0];
-function rpCfg(){const s=sc();S.rp=S.rp||{};return S.rp[s.k]=Object.assign({you:s.you,who:s.who,mood:'Friendly',desc:'',goals:s.goals.map(t=>({t,on:1})),trans:false,hints:true,fix:true,mode:'voice'},S.rp[s.k])}
+function rpCfg(){const s=sc();S.rp=S.rp||{};return S.rp[s.k]=Object.assign({you:s.you,who:s.who,av:s.av,mood:'Friendly',desc:'',goals:s.goals.map(t=>({t,on:1})),trans:false,hints:true,fix:true,mode:'voice'},S.rp[s.k])}
 const rpSet=(k,v)=>{rpCfg()[k]=v;save()};
 function rpRe(){const y=scrollY,row=document.querySelector('.scrow'),x=row?row.scrollLeft:0;render();scrollTo(0,y);const r=document.querySelector('.scrow');if(r)r.scrollLeft=x}
 function rpPick(k){RPS=k;rpRe()}
@@ -642,7 +661,7 @@ return`<div class=chd><button class=ib aria-label="Back" onclick="closeL()">${I.
 <div class="sec art"><div class=pic2>${s.art}</div><b>${s.t}</b><small>${s.d}</small></div>
 <div class="qk scrow">${SC.map(x=>`<button class="${x.k==s.k?'on':''}" onclick="rpPick('${x.k}')">${cicon(x.ic,18)}${x.n}</button>`).join('')}</div>
 <div class=sec>${s.k=='own'?`<h4>The situation</h4><textarea class=rpt aria-label="The situation" placeholder="e.g. A guest lost her passport before the Cairo trip and is worried" oninput="rpSet('desc',this.value)">${e(c.desc)}</textarea>`:`<h4>Extra details (optional)</h4><textarea class=rpt aria-label="Extra details" placeholder="e.g. I have a nut allergy and it’s my friend’s birthday" oninput="rpSet('desc',this.value)">${e(c.desc)}</textarea>`}
-<h4>Who plays who</h4><label class="role me"><small>YOU ARE</small><input value="${e(c.you)}" oninput="rpSet('you',this.value)"></label><label class="role ai"><small>ROMINGO PLAYS</small><input value="${e(c.who)}" oninput="rpSet('who',this.value)"></label>
+<h4>Who plays who</h4><label class="role me"><small>YOU ARE</small><input value="${e(c.you)}" oninput="rpSet('you',this.value)"></label><div class=avs>${Object.keys(AVS).map(k=>`<button class="${c.av==k?'on':''}" aria-label="Choose face" onclick="rpSet('av','${k}');rpRe()">${face(k,48)}</button>`).join('')}</div><label class="role ai"><small>ROMINGO PLAYS</small><input value="${e(c.who)}" oninput="rpSet('who',this.value)"></label>
 <div class=moods>${['Friendly','In a hurry','Chatty','Strict'].map(m=>`<button class="${c.mood==m?'on':''}" onclick="rpSet('mood','${m}');rpRe()">${m}</button>`).join('')}</div></div>
 <div class=sec><h4>Your goals</h4>${c.goals.map((g,i)=>`<div class="goal ${g.on?'on':''}"><button aria-label="Toggle goal" onclick="rpGoal(${i})">${g.on?I.tick:''}</button><span onclick="rpGoal(${i})">${e(g.t)}</span>${g.own?`<button class=x aria-label="Remove goal" onclick="rpDel(${i})">✕</button>`:''}</div>`).join('')}
 <div class=addg><input id=ng aria-label="New goal" placeholder="Add your own goal" onkeydown="if(event.key=='Enter')rpAdd()"><button class=mini onclick="rpAdd()">Add</button></div>
@@ -673,29 +692,29 @@ if(r.mode=='voice'&&L=='scene')sayText(reply)}
 catch(er){if(RP!==r)return;r.busy=0;r.fail=1;toast(er.message,4500);rpShow()}}
 function rpRetry(){const r=RP,m=r.msgs[r.msgs.length-1];if(r.au)return rpTurn(null,r.au);if(m&&m.me){r.retry=1;rpTurn(m.t)}else rpTurn(null)}
 function rpShow(){if(L=='scene')render()}
-function sayText(t){try{Android.speak(clean(t))}catch(x){toast('Voice is not available here')}}
+function sayText(t){talk([{l:'ro',t}],1,(AVS[RP.c.av]||{}).male)}
 function rpSayMsg(i){sayText(RP.msgs[i].t)}
 function rpSend(q){const r=RP;if(r.busy||VC.rec||VC.busy)return;const t=(q||r.draft).trim();if(!t)return;if(!q)r.draft='';rpTurn(t)}
 function rpHint(i){const h=RP.hints[i];if(!h)return;if(RP.mode=='text'){RP.draft=h.ro;RP.hint=0;render()}else sayText(h.ro)}
-function rpMode(m){micOff();try{Android.stopSpeak()}catch(x){}RP.mode=m;render('pu')}
-function rpEnd(){micOff();try{Android.stopSpeak()}catch(x){}if(!RP.msgs.some(m=>m.me))return closeL();L='sum';bump();save();render('pf')}
+function rpMode(m){micOff();hush();RP.mode=m;render('pu')}
+function rpEnd(){micOff();hush();if(!RP.msgs.some(m=>m.me))return closeL();L='sum';bump();save();render('pf')}
 const lastBot=()=>{for(let i=RP.msgs.length-1;i>=0;i--)if(!RP.msgs[i].me)return[RP.msgs[i],i];return[null,-1]};
 const lastMe=()=>[...RP.msgs].reverse().find(m=>m.me);
 const fixHTML=f=>`<div class=tip2><b>Better: ${e(f.right)}</b><span>${e(f.why)}</span></div>`;
 function hintsHTML(){return RP.hint&&RP.hints.length?`<div class=hints>${RP.hints.map((h,i)=>`<button onclick="rpHint(${i})"><b>${e(h.ro)}</b><small>${e(h.en)}</small></button>`).join('')}</div>`:''}
 function rpSceneHTML(){return RP.mode=='voice'?rpVoiceHTML():rpTextHTML()}
 function rpTextHTML(){const r=RP,dn=r.goals.filter(g=>g.done).length,next=r.goals.find(g=>!g.done);
-const body=r.msgs.map((m,i)=>m.me?`<div class="msg me">${e(m.t)}</div>${m.fix?fixHTML(m.fix):''}`:`<div class=them><div class=msg><div class=roline><span>${e(m.t)}</span><button aria-label="Listen" onclick="rpSayMsg(${i})">${I.speak}</button></div>${r.trans||r.open[i]?`<div class=en>${e(m.en)}</div>`:`<button class=shw onclick="RP.open[${i}]=1;render()">Show translation</button>`}</div></div>`).join('');
+const body=r.msgs.map((m,i)=>m.me?`<div class="msg me">${e(m.t)}</div>${m.fix?fixHTML(m.fix):''}`:`<div class=them>${face(r.c.av,34)}<div class=msg><div class=roline><span>${e(m.t)}</span><button aria-label="Listen" onclick="rpSayMsg(${i})">${I.speak}</button></div>${r.trans||r.open[i]?`<div class=en>${e(m.en)}</div>`:`<button class=shw onclick="RP.open[${i}]=1;render()">Show translation</button>`}</div></div>`).join('');
 return`<div class=chd><button class=ib aria-label="Back" onclick="closeL()">${I.back}</button><div style="flex:1;min-width:0"><b>${e(r.s.t)}</b><small>${e(r.c.who)}</small></div><button class=mini onclick="rpMode('voice')">Voice</button><button class=mini onclick="rpEnd()">End</button></div>
 <div class=gbar><span>${r.goals.length?(next?e(next.t):'All goals done!'):'Free conversation'}</span>${r.goals.map((g,i)=>`<i class="${i<dn?'d':''}"></i>`).join('')}</div>
 <div class=trrow><span>Translation</span><button class="tg ${r.trans?'on':''}" aria-label="Translation" onclick="RP.trans=!RP.trans;render()"></button></div>
 <div class=thread>${body}${r.busy?'<div class=dots3 style="align-self:flex-start"><i></i><i></i><i></i></div>':''}${r.fail?'<button class="btn retry" onclick="rpRetry()">Try again</button>':''}${r.over?'<button class="btn y retry" onclick="rpEnd()">Finish the scene</button>':''}</div>
 <div class=dock>${hintsHTML()}${r.c.hints&&r.hints.length&&!r.busy?`<button class=hbtn2 onclick="RP.hint=!RP.hint;render()">${r.hint?'Hide hint':'💡 Hint'}</button>`:''}
 <div class=comp><textarea id=ci rows=1 aria-label="Your line" placeholder="${VC.rec?'Listening… tap stop':VC.busy?'Writing it down…':'Answer in Romanian'}" oninput="RP.draft=this.value;grow(this)">${e(r.draft)}</textarea>${micBtn('rpt')}<button class=snd aria-label="Send" onclick="rpSend()" ${r.busy?'disabled':''}>${I.arrow}</button></div></div>`}
-function rpVoiceHTML(){const r=RP,[b,bi]=lastBot(),m=lastMe(),dn=r.goals.filter(g=>g.done).length,show=r.trans||r.open[bi],nm=r.c.who.trim().charAt(0).toUpperCase();
+function rpVoiceHTML(){const r=RP,[b,bi]=lastBot(),m=lastMe(),dn=r.goals.filter(g=>g.done).length,show=r.trans||r.open[bi];
 return`<div class=vbg></div><div class=vwrap><div class=vtop><button class=vb aria-label="Back" onclick="closeL()">${I.back}</button><span class=vchip>${e(r.s.t)}</span><span class="vchip y">${r.goals.length?`Goal ${dn} / ${r.goals.length}`:'Free talk'}</span></div>
 <div class=vart>${r.s.art}</div>
-<div class="vav ${r.busy?'think':''}"><i></i><i></i><span class=fl>${e(nm)}</span></div>
+<div class="vav ${r.busy?'think':''}"><i></i><i></i><span class=fl>${face(r.c.av,116)}</span></div>
 <div class=vcard><div class=row style="gap:8px"><span class=who>${e(r.c.who)}</span><span style="flex:1"></span>${b?`<button class=shw onclick="rpSayMsg(${bi})">${I.speak} Replay</button>`:''}</div>
 ${r.busy?'<div class=dots3 style="padding:14px 0;box-shadow:none"><i></i><i></i><i></i></div>':b?`<div class=vro>${e(b.t)}</div>${show?`<div class=en>${e(b.en)}</div>`:`<button class=shw onclick="RP.open[${bi}]=1;render()">Show translation</button>`}`:'<div class=vro>…</div>'}
 ${r.fail?'<button class=mini onclick="rpRetry()">Try again</button>':''}</div>
@@ -709,10 +728,86 @@ ${r.goals.length?`<div class=sec><h4>Goals</h4>${r.goals.map(g=>`<div class="goa
 <div class=sec><h4>To improve</h4>${r.fixes.length?r.fixes.map(f=>`<div class=vr>${f.wrong?`<div class=m style="font-size:12.5px">You said: ${e(f.wrong)}</div>`:''}<div style="font-weight:800;font-size:14.5px">${e(f.right)}</div><div style="font-size:12.5px;margin-top:2px">${e(f.why)}</div></div>`).join(''):'<p class=m style="margin:0">No corrections this time.</p>'}${r.fixes.length?'<button class="btn" style="margin-top:12px" onclick="rpKeep()">Save to my notes</button>':''}</div>
 <div class=row><button class=btn style="flex:1" onclick="closeL()">Change scene</button><button class="btn p" style="flex:1" onclick="rpStart()">Play again</button></div>`}
 function rpKeep(){keep({title:'Roleplay: '+RP.s.t,body:RP.fixes.map(f=>`**${f.right}** ${f.why}`).join('\n'),ex:[]})}
+/* ---------- portraits & voice ---------- */
+const AVS={
+m1:{bg:'#D2F6EB',sk:'#F4B58A',hr:'#3A2418',st:'short',sh:'#fff',bow:1,male:1},
+w1:{bg:'#FFE0EA',sk:'#F6C29B',hr:'#5A2D1A',st:'bun',sh:'#2547E8',scarf:1},
+w2:{bg:'#FFF1BF',sk:'#E8A77C',hr:'#1B1840',st:'bob',sh:'#7B5CF0',glass:1},
+m2:{bg:'#E3E9FF',sk:'#E9AD83',hr:'#B9BCCB',st:'cap',sh:'#0E8F6C',stache:1,male:1},
+w3:{bg:'#CFE9FF',sk:'#F4B58A',hr:'#C9702E',st:'long',sh:'#FF5C8A',ear:1},
+m3:{bg:'#ECE6FF',sk:'#C98A62',hr:'#1B1840',st:'curly',sh:'#FF9F43',beard:1,male:1},
+w4:{bg:'#D2F6EB',sk:'#C98A62',hr:'#2A1A12',st:'long',sh:'#FFD23F',glass:1},
+m4:{bg:'#FFE0EA',sk:'#F6C29B',hr:'#D9A441',st:'short',sh:'#1B33B5',glass:1,male:1}};
+function face(k,z){const a=AVS[k]||AVS.m1,h=a.hr,c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,p=(d,f)=>`<path d="${d}" fill="${f}"/>`,l=(d,s,w)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`,id='fc'+k;
+const back=a.st=='long'?p('M22 44q0-32 28-32t28 32v34q-8 8-14 2H36q-6 6-14-2z',h):a.st=='bob'?p('M24 46q0-32 26-32t26 32v18q-7 6-13 0H37q-6 6-13 0z',h):a.st=='bun'?c(50,15,11,h):'';
+const top={short:p('M27 42q-2-26 23-27 27 0 23 29-5-13-12-15-14 8-34 13z',h),bun:p('M27 45q-2-27 23-27t23 27q-8-14-20-18-8 12-26 18z',h),bob:p('M28 44q0-25 22-26 23 0 22 28-6-16-18-19-8 12-26 17z',h),long:p('M28 45q-1-27 22-27t22 27q-10-6-15-17-10 13-29 17z',h),curly:[[32,30],[40,21],[51,18],[62,22],[69,31],[28,40],[72,40]].map(q=>c(q[0],q[1],9,h)).join(''),cap:p('M27 42v-4h46v4q-4-4-8-4H35z',h)+p('M27 36q1-20 23-20t23 20z','#1B1840')+p('M50 33h30q-2 8-14 6z','#1B1840')}[a.st];
+return`<svg class=face viewBox="0 0 100 100" width="${z}" height="${z}" aria-hidden="true"><clipPath id="${id}"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#${id})"><rect width="100" height="100" fill="${a.bg}"/>${back}${p('M14 100q2-26 36-26t36 26z',a.sh)}<rect x="42" y="60" width="16" height="18" rx="7" fill="${a.sk}"/>${a.bow?p('M38 76l12 14 12-14z','#fff')+p('M39 78l11 5 11-5v11l-11-5-11 5z','#1B1840'):''}${a.scarf?p('M36 74q14 10 28 0l-4 9-9 3 3 12-8-2-1-11-7-4z','#D42A47'):''}${c(27,48,5,a.sk)}${c(73,48,5,a.sk)}<ellipse cx="50" cy="45" rx="23" ry="25" fill="${a.sk}"/>${top}<g class=eyes>${c(41,45,3,'#1B1840')}${c(59,45,3,'#1B1840')}${c(42,44,1,'#fff')}${c(60,44,1,'#fff')}</g>${l('M36 38q5-3 10 0M54 38q5-3 10 0',a.st=='cap'?'#8A8DA0':h,2.4)}${l('M50 47q-1 6 2 7','#B9704A',1.8)}${c(35,55,4,'rgba(255,92,138,.35)')}${c(65,55,4,'rgba(255,92,138,.35)')}${a.beard?p('M28 48q2 28 22 28t22-28q-5 10-12 10H40q-7 0-12-10z',h):''}<g class=shut>${l('M42 60q8 7 16 0','#7A2E2E',2.8)}</g><g class=open><ellipse cx="50" cy="62" rx="7" ry="5.5" fill="#7A2E2E"/><ellipse cx="50" cy="65" rx="4" ry="2" fill="#FF8FA8"/></g>${a.stache?p('M36 59q7-8 14-2 7-6 14 2-7 4-14 0-7 4-14 0z',h):''}${a.glass?`<g fill="none" stroke="#1B1840" stroke-width="2"><circle cx="41" cy="45" r="7.5"/><circle cx="59" cy="45" r="7.5"/><path d="M48.500 45h3M33.500 45l-6-2M66.500 45l6-2"/></g>`:''}${a.ear?c(27,56,3,'#FFD23F')+c(73,56,3,'#FFD23F'):''}</g></svg>`}
+let TALKT=0;
+function ttsDone(){clearTimeout(TALKT);document.body.classList.remove('talk')}
+function talk(parts,rate,male){parts=parts.map(p=>({l:p.l,t:clean(p.t)})).filter(p=>p.t);if(!parts.length)return;clearTimeout(TALKT);
+const r=rate||1;document.body.classList.add('talk');TALKT=setTimeout(ttsDone,1500+parts.reduce((n,p)=>n+p.t.length,0)*95/r);
+try{if(Android.speakParts)Android.speakParts(JSON.stringify(parts),r,male?.85:1);else{Android.speak(parts.filter(p=>p.l=='ro').map(p=>p.t).join(' '))}}catch(x){ttsDone();toast('Voice is not available here')}}
+function hush(){try{Android.stopSpeak()}catch(x){}ttsDone()}
+let BAR='';
+function barFix(){if(document.body.classList.contains('booting'))return;const c=L=='tutor'||L=='scene'&&RP.mode=='voice'?'#1B33B5':'#F2F5FF';if(c!=BAR){BAR=c;try{Android.bars(c)}catch(x){}}}
+const waveHTML=()=>`<div class=wave>${[18,34,24,44,30,50,28,40,22,34,18].map((h,i)=>`<i style="height:${h}px;animation-delay:${i*.07}s"></i>`).join('')}</div>`;
+const micBig=(k,busy)=>`<button class="vmic ${VC.rec?'rec':''}" aria-label="${VC.rec?'Stop and send':'Speak'}" onclick="vmic('${k}')" ${busy?'disabled':''}>${ic(VC.rec?'<rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/>':'<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',34)}</button>`;
+
+/* ---------- Tutor session ---------- */
+const TOPICS=[['food','Ordering food'],['chat','Greetings and small talk'],['bus','Welcoming a tour group'],['plane','At the airport'],['basket','Shopping and prices'],['star','Words from my collections']];
+let TU=null,TUT='Ordering food',TUC='';
+function tuPick(t){TUT=t;TUC='';render()}
+function tsetHTML(){return`<div class=chd><button class=ib aria-label="Back" onclick="closeL()">${I.back}</button><h2 style="flex:1">Tutor session</h2><button class=lvl onclick="S.cfg.level=LV[(LV.indexOf(level())+1)%4];save();render()">${level()}</button></div>
+<div style="text-align:center"><div class=fl>${flam('headset',150)}</div><p class=m style="margin:6px 0 16px">Five short steps. I explain in English, you repeat and answer in Romanian.</p></div>
+<div class=sec><h4>What shall we practise?</h4><div class=tops>${TOPICS.map(x=>`<button class="${!TUC&&TUT==x[1]?'on':''}" onclick="tuPick('${x[1]}')">${CI[x[0]]?cicon(x[0],22):''}<span>${x[1]}</span></button>`).join('')}</div>
+<input class=own aria-label="Your own topic" placeholder="Or type your own topic" value="${e(TUC)}" oninput="TUC=this.value"></div>
+<button class="btn p big" onclick="tuStart()">Start session</button>`}
+function tuStart(){const topic=TUC.trim()||TUT;if(!aiReady())return;TU={topic,log:[],say:[],phrase:null,heard:'',result:'',done:0,learned:[],busy:0,fail:0,trans:0,over:0,au:null,t0:Date.now()};L='tutor';render('pf');tuTurn(null)}
+function tuPrompt(au){const t=TU,words=t.topic=='Words from my collections'?S.cols.filter(c=>!c.ex).flatMap(c=>c.cards).sort(()=>Math.random()-.5).slice(0,25).map(c=>c.ro+' = '+c.en).join('; '):'';
+return`You are Romingo, a friendly spoken Romanian tutor. The learner is level ${level()} and speaks English. Your words are read aloud.
+Lesson topic: ${t.topic}${words?'\nBuild the lesson from these words the learner saved: '+words:''}
+The lesson has 5 steps, one useful Romanian phrase per step. Steps finished: ${t.done} of 5.
+Phrase the learner is practising now: ${t.phrase?t.phrase.ro:'(none yet)'}
+Recent turns:
+${t.log.slice(-8).join('\n')||'(lesson just started)'}
+${au?'The learner answered in the attached recording (English or Romanian). Write exactly what they said in "heard".':'Start the lesson: greet in one short sentence and teach the first phrase.'}
+Rules: explain in short simple English; use Romanian (with diacritics) only for the phrases being taught. Keep it under 45 words. No asterisks or other formatting. If they attempted the phrase well enough, praise briefly, set "result" to "good" and teach the next phrase. If it was clearly wrong or unclear, say what to fix, set "result" to "retry" and keep the same phrase. If they ask to skip or move on, set "result" to "skip" and teach the next phrase. If they asked a question, answer it, set "result" to "none" and keep the same phrase. If the fifth step is now finished (good or skip), do not teach a new phrase: give a warm one-sentence goodbye.
+Return JSON only: {"heard":"","say":[{"l":"en","t":"English part"},{"l":"ro","t":"Romanian part"}],"phrase":{"ro":"the phrase to say now","en":"its meaning"},"result":"good"|"retry"|"skip"|"none"}
+"say" is everything you say, split in order into English ("en") and Romanian ("ro") pieces.`}
+async function tuTurn(au){const t=TU;if(!t||t.busy)return;t.busy=1;t.fail=0;t.au=au;tuShow();
+try{const j=await gen(tuPrompt(au),.6,au);if(TU!==t)return;
+const heard=au?clean(j.heard):'';if(au&&!heard){t.busy=0;tuShow();return toast("I couldn't hear any words. Please try again.",3500)}
+const say=(Array.isArray(j.say)?j.say:[]).map(p=>({l:p&&p.l=='ro'?'ro':'en',t:clean(p&&p.t)})).filter(p=>p.t);if(!say.length)throw new Error('The AI reply was empty, please try again');
+const res=au&&['good','retry','skip'].includes(j.result)?j.result:'';
+if((res=='good'||res=='skip')&&t.phrase){if(res=='good')t.learned.push(t.phrase);t.done++}
+if(au)t.log.push('Learner: '+heard);t.log.push('You: '+say.map(p=>p.t).join(' '));
+const ph=pairs([j.phrase])[0];t.over=t.done>=5;t.phrase=t.over?null:ph||t.phrase;t.say=say;t.heard=heard;t.result=res;t.busy=0;t.au=null;tuShow();
+if(L=='tutor')talk(say)}
+catch(er){if(TU!==t)return;t.busy=0;t.fail=1;toast(er.message,4500);tuShow()}}
+function tuShow(){if(L=='tutor')render()}
+function tuSlow(){if(TU.phrase)talk([{l:'ro',t:TU.phrase.ro}],.6)}
+function tuRepeat(){talk(TU.say)}
+function tuEnd(){micOff();hush();if(!TU.log.some(x=>x.startsWith('Learner')))return closeL();L='tsum';bump();save();render('pf')}
+const mmss=()=>{const s=Math.floor((Date.now()-TU.t0)/1000);return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+setInterval(()=>{const x=document.getElementById('tmr');if(x&&TU)x.textContent=mmss()},1000);
+function tutorHTML(){const t=TU,res={good:['Well said!','ok'],retry:['Try it once more','no'],skip:['Skipped','']}[t.result];
+return`<div class=vbg></div><div class=vwrap><div class=vtop><button class=vb aria-label="Back" onclick="closeL()">${I.back}</button><span class="vchip cut">${e(t.topic)} · <span id=tmr>${mmss()}</span></span><span class="vchip y">${Math.min(t.done+1,5)} / 5</span></div>
+<div class="tmas ${t.busy?'think':''}"><i></i><i></i><div class=fl>${flam(t.busy?'think':t.over?'cheer':'headset',150)}</div></div>
+<div class=vcard><div class=row style="gap:8px"><span class=who style="background:var(--cot);color:var(--co)">Romingo</span><small class=spst><span class=a>speaking</span><span class=b>${t.busy?'thinking':'your turn'}</span></small></div>
+${t.busy?'<div class=dots3 style="padding:14px 0;box-shadow:none"><i></i><i></i><i></i></div>':`<div class=tsay>${t.say.map(p=>p.l=='ro'?`<mark>${e(p.t)}</mark>`:e(p.t)).join(' ')||'…'}</div>`}
+${t.trans&&t.phrase&&!t.busy?`<div class=en><b>${e(t.phrase.ro)}</b><br>${e(t.phrase.en)}</div>`:''}
+${t.fail?'<button class=mini style="margin-top:8px" onclick="tuTurn(TU.au)">Try again</button>':''}</div>
+${t.heard?`<div class=vyou><small>YOU SAID${res?` · <em class="${res[1]}">${res[0]}</em>`:''}</small><div>${e(t.heard)}</div></div>`:''}
+${VC.rec?waveHTML():`<p class=vhelp>${t.busy?'One moment…':t.over?'Lesson complete. Tap End to see your phrases.':'Tap the microphone, speak, then tap again to send'}</p>`}
+<div class=vctl><button onclick="tuSlow()" ${t.phrase?'':'disabled'}><span>🐢</span>Slow</button><button onclick="tuRepeat()" ${t.say.length?'':'disabled'}><span>↻</span>Repeat</button>${micBig('tu',t.busy||t.over)}<button onclick="TU.trans=!TU.trans;render()" class="${t.trans?'on':''}"><span>EN</span>Translate</button><button class=end onclick="tuEnd()"><span>✕</span>End</button></div></div>`}
+function tsumHTML(){const t=TU;return`<div style="text-align:center"><div class=fl>${flam('cheer',140)}</div><h1 style="margin:0">Session done!</h1><p class=m>${t.learned.length} phrase${t.learned.length==1?'':'s'} practised · ${mmss()}</p></div>
+<div class=sec><h4>Your phrases</h4>${exHTMLi(t.learned)||'<p class=m style="margin:0">No phrases completed this time.</p>'}${t.learned.length?'<button class=btn style="margin-top:12px" onclick="tuKeep()">Save to my notes</button>':''}</div>
+<div class=row><button class=btn style="flex:1" onclick="closeL()">Other topic</button><button class="btn p" style="flex:1" onclick="tuStart()">Again</button></div>`}
+function tuKeep(){keep({title:'Lesson: '+TU.topic,body:'Phrases from your tutor session.',ex:TU.learned})}
 const soon=t=>toast(t+' arrives in the next update',2600);
 function learnHTML(){const tile=(n,bg,fg,art,t,d,name,open)=>`<div class="tile u" style="--i:${n};background:${bg};color:${fg}" onclick="${open?`openL('${open}')`:`soon('${name}')`}"><div class=row style="justify-content:space-between;align-items:flex-start"><span class=fl style="animation-delay:${n*.3}s">${svg(art,58)}</span>${open?'':'<span class=tag style="background:#fff">SOON</span>'}</div><div><b>${t}</b><small>${d}</small></div></div>`;
 return`<div class="mas fl">${flam('headset',100)}</div><div class="hd" style="--i:0;padding-right:96px"><h1 style="margin:0;line-height:1.15">Learn with Romingo</h1><div class=sub>Talk, play and ask. I explain in English.</div></div><div class=tiles>`+
-tile(1,'var(--co)','#fff','<path d="M12 36a20 20 0 0 1 40 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="6" y="34" width="11" height="19" rx="5.5" fill="#fff"/><rect x="47" y="34" width="11" height="19" rx="5.5" fill="#fff"/><path d="M52 52c0 8-10 8-18 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="33" cy="60" r="3.5" fill="#FFD23F"/>','Tutor session','Talk it through by voice. I teach, you speak.','Tutor session')+
+tile(1,'var(--co)','#fff','<path d="M12 36a20 20 0 0 1 40 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="6" y="34" width="11" height="19" rx="5.5" fill="#fff"/><rect x="47" y="34" width="11" height="19" rx="5.5" fill="#fff"/><path d="M52 52c0 8-10 8-18 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="33" cy="60" r="3.5" fill="#FFD23F"/>','Tutor session','Talk it through by voice. I teach, you speak.','Tutor session','tset')+
 tile(2,'var(--flt)','var(--ink)',ART[4][1],'Roleplay','Order dinner, check in, guide a group.','Roleplay','rp')+
 tile(3,'var(--sun)','var(--ink)','<path d="M7 10h50a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H26L12 58V46H7a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="#1B1840"/><g fill="#FFD23F"><circle cx="20" cy="28" r="4"/><circle cx="32" cy="28" r="4"/><circle cx="44" cy="28" r="4"/></g>','Chat','Ask anything, get examples and quizzes.','Chat','chat')+
 tile(4,'var(--mi)','var(--ink)','<circle cx="32" cy="32" r="26" fill="#1B1840"/><path d="M24 25a8 8 0 1 1 11 7c-3 2-3 4-3 7" stroke="#26D0A3" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="48" r="3.5" fill="#26D0A3"/>','Ask a question','Written answers that explain why.','Ask a question','ask')+
